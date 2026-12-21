@@ -1,6 +1,53 @@
 import type { GpaInfo, SourceResult } from "../shared/messages";
 
-// Placeholder until the DawgPath request format is captured from a real session.
-export async function lookupGpa(_course: string): Promise<SourceResult<GpaInfo>> {
-  return { status: "unavailable", reason: "DawgPath not connected yet" };
+const API = "https://dawgpath.uw.edu/api/v1/courses/details/";
+export const DAWGPATH_HOME = "https://dawgpath.uw.edu/";
+const SIGN_IN: SourceResult<GpaInfo> = { status: "unavailable", reason: "Sign in to DawgPath to see GPA." };
+
+interface DawgPathDetails {
+  course_id?: string;
+  course_title?: string;
+  /** gpa is the grade times ten as a string ("0".."40"). */
+  gpa_distro?: { count: number; gpa: string }[] | null;
+}
+
+export function averageGpa(distro: { count: number; gpa: string }[]): { average: number; count: number } | null {
+  let count = 0;
+  let points = 0;
+  for (const bucket of distro) {
+    const grade = Number(bucket.gpa) / 10;
+    if (!Number.isFinite(grade) || !(bucket.count > 0)) continue;
+    count += bucket.count;
+    points += bucket.count * grade;
+  }
+  return count ? { average: points / count, count } : null;
+}
+
+export async function lookupGpa(course: string, fetchFn: typeof fetch): Promise<SourceResult<GpaInfo>> {
+  // Not following redirects: a logged-out session redirects to UW sign-in.
+  const res = await fetchFn(API + encodeURIComponent(course), {
+    credentials: "include",
+    redirect: "manual",
+    headers: { Accept: "application/json" },
+  });
+  if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403) return SIGN_IN;
+  if (res.status === 404) return { status: "no-match" };
+  if (!res.ok) throw new Error(`DawgPath returned ${res.status}`);
+  if (!(res.headers.get("content-type") ?? "").includes("json")) return SIGN_IN;
+
+  const details = (await res.json()) as DawgPathDetails | null;
+  const stats = details?.gpa_distro ? averageGpa(details.gpa_distro) : null;
+  if (!stats) return { status: "no-match" };
+
+  return {
+    status: "ok",
+    data: {
+      course: details?.course_id ?? course,
+      title: details?.course_title ?? null,
+      averageGpa: stats.average,
+      gradeCount: stats.count,
+      instructorAverageGpa: null,
+      url: DAWGPATH_HOME,
+    },
+  };
 }

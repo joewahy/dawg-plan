@@ -17,7 +17,9 @@ export interface RmpRating {
 
 export interface GpaInfo {
   course: string;
+  title: string | null;
   averageGpa: number;
+  gradeCount: number;
   instructorAverageGpa: number | null;
   url: string;
 }
