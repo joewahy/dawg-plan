@@ -37,6 +37,7 @@ describe("startCoursePage", () => {
     document.body.innerHTML = coursePage;
     const stop = startCoursePage();
     expect(panels()).toHaveLength(1);
+    expect(panels()[0]!.classList.contains("section")).toBe(true);
     expect(document.querySelector<HTMLElement>(".cdpCourseDetails dl")!.style.marginBottom).not.toBe("");
     await flush();
     const types = sendMessage.mock.calls.map(([msg]) => msg);

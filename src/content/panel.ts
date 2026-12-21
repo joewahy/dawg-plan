@@ -1,7 +1,7 @@
 import type { CoiInfo, CourseRef, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
-import { cardBox, reducedMotion, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
+import { cardBox, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
@@ -351,6 +351,14 @@ export interface PanelOptions {
   spacing?: { above: number; below: number };
   /** Show the × button. Default true. */
   closable?: boolean;
+  /**
+   * outlined (default): white with a gray border. soft: light gray fill, no
+   * border (hover cards). section: no box, title underlined like MyPlan's
+   * section headings (course pages).
+   */
+  look?: "outlined" | "soft" | "section";
+  /** Gap in px between the row's sides and the card. Default 8. */
+  inset?: number;
 }
 
 /**
@@ -363,6 +371,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   const host = document.createElement("div");
   host.setAttribute("data-dawg-plan-panel", "");
   if (options.floating) host.classList.add("floating");
+  if (options.look && options.look !== "outlined") host.classList.add(options.look);
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = css;
@@ -384,7 +393,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
       const row = rowSpace.row;
       if (!row || !isOpen()) return null;
       if (!row.isConnected) return () => destroy();
-      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, 8, spacing.above);
+      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, options.inset ?? 8, spacing.above);
       const height = host.getBoundingClientRect().height;
       return () => {
         host.style.left = `${box.left}px`;
@@ -413,6 +422,9 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     const shift = row.getBoundingClientRect().top - before;
     if (shift) scrollContainerOf(row).scrollBy({ top: shift, behavior: "instant" });
     rowSpace.open(row);
+    // Inline cards are see-through, so they show their row's color; a floating
+    // card covers other rows and takes this color instead.
+    host.style.setProperty("--dp-row-bg", rowBackground(row));
   }
 
   // Scrolls so the whole card is in view, once for the size a loaded card

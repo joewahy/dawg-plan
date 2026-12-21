@@ -42,6 +42,18 @@ describe("createPanel", () => {
     panel.destroy();
   });
 
+  it("marks the host with its look, none for the default outlined card", () => {
+    const r = row();
+    const outlined = createPanel();
+    outlined.render(state, r);
+    expect(document.querySelector("[data-dawg-plan-panel]")!.className).toBe("");
+    outlined.destroy();
+    const section = createPanel(undefined, undefined, { look: "section" });
+    section.render(state, r);
+    expect(document.querySelector("[data-dawg-plan-panel]")!.classList.contains("section")).toBe(true);
+    section.destroy();
+  });
+
   it("inline cards open space under the row and give it back when removed", () => {
     const r = row();
     const panel = createPanel();

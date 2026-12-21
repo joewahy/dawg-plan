@@ -32,7 +32,7 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
         pointerMoved = false;
       },
       { onSignIn: () => void card?.signIn(), onPin: pin },
-      { scrollToFit: true, floating: true },
+      { scrollToFit: true, floating: true, look: "soft" },
     );
   let panel = newPanel();
 
