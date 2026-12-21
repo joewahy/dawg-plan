@@ -99,6 +99,29 @@ p {
   margin: 4px 0 0;
 }
 
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.pin {
+  padding: 2px 8px;
+  border: 1px solid #ddd6e8;
+  border-radius: 4px;
+  background: #fff;
+  color: #4b2e83;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pin:hover {
+  background: #f3effa;
+}
+
 .close {
   border: 0;
   background: none;

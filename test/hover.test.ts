@@ -1,0 +1,54 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startHover } from "../src/content/hover";
+import { stubChrome } from "./chrome-stub";
+
+const list = `<main><table><tbody>
+  <tr id="r1"><td><a>MATH 124</a><div>18 sections</div></td><td>Calculus I</td></tr>
+  <tr id="r2"><td><a>MATH 125</a><div>14 sections</div></td><td>Calculus II</td></tr>
+</tbody></table></main>`;
+
+const panels = () => [...document.querySelectorAll("[data-dawg-plan-panel]")];
+const hoverRow = (id: string) => {
+  const cell = document.querySelector(`#${id} td`)!;
+  cell.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  cell.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+  vi.advanceTimersByTime(400);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  stubChrome(() => ({ status: "no-match" }));
+  document.body.innerHTML = list;
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  document.body.innerHTML = "";
+});
+
+describe("startHover", () => {
+  it("keeps a pinned card open inline and goes on hovering with a new one", () => {
+    const stop = startHover();
+    hoverRow("r1");
+    expect(panels()).toHaveLength(1);
+    const pinnedHost = panels()[0]!;
+    (pinnedHost.shadowRoot!.querySelector(".pin") as HTMLButtonElement).click();
+    expect(pinnedHost.classList.contains("floating")).toBe(false);
+
+    hoverRow("r2");
+    expect(panels()).toHaveLength(2);
+    expect(panels()[1]!.classList.contains("floating")).toBe(true);
+
+    // Leaving the page hides the hover card; the pinned one stays.
+    document.body.dispatchEvent(new MouseEvent("mouseout", { bubbles: true, relatedTarget: null }));
+    vi.advanceTimersByTime(400);
+    expect(panels()).toEqual([pinnedHost]);
+
+    // Hovering the pinned row doesn't open a second card for it.
+    hoverRow("r1");
+    expect(panels()).toEqual([pinnedHost]);
+
+    stop();
+    expect(panels()).toHaveLength(0);
+  });
+});
