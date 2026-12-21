@@ -1,3 +1,4 @@
+import { extensionAlive } from "../shared/messages";
 import { isCourseRow, loadCard, needsSignIn, type Card } from "./card";
 import { contextFor } from "./myplan";
 import { createPanel, type Panel } from "./panel";
@@ -36,6 +37,8 @@ export function startAlways(): AlwaysMode {
 
   function openCard(row: Element) {
     if (open.has(row) || dismissed.has(row) || !row.isConnected) return;
+    // Orphaned by an extension reload: the reloaded tab gets the new script.
+    if (!extensionAlive()) return stop();
     const ctx = contextFor(row);
     if (!ctx || ctx.row !== row) return;
     let card: Card;
@@ -95,17 +98,16 @@ export function startAlways(): AlwaysMode {
   mutations.observe(document.body, { childList: true, subtree: true });
   scan();
 
-  return {
-    has: (row) => open.has(row),
-    stop() {
-      mutations.disconnect();
-      intersection?.disconnect();
-      clearTimeout(scanTimer);
-      for (const { panel, card } of open.values()) {
-        card.cancel();
-        panel.destroy();
-      }
-      open.clear();
-    },
-  };
+  function stop() {
+    mutations.disconnect();
+    intersection?.disconnect();
+    clearTimeout(scanTimer);
+    for (const { panel, card } of open.values()) {
+      card.cancel();
+      panel.destroy();
+    }
+    open.clear();
+  }
+
+  return { has: (row) => open.has(row), stop };
 }
