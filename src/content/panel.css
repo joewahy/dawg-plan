@@ -120,6 +120,18 @@ p {
   font-size: 11px;
 }
 
+.lecturer {
+  margin-top: 6px;
+}
+
+.lecturer strong {
+  font-weight: 600;
+}
+
+.lecturer p {
+  margin-top: 1px;
+}
+
 .stats {
   display: flex;
   flex-wrap: wrap;

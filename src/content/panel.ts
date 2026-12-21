@@ -9,12 +9,33 @@ export interface PanelActions {
   onSignIn?: () => void;
 }
 
+export interface LecturerRow {
+  name: string;
+  display: string;
+  sections: string[];
+  /** Null when the name could not be parsed for a RateMyProfessor lookup. */
+  rmp: Loadable<RmpRating> | null;
+}
+
+export interface LecturerList {
+  term: string | null;
+  rows: LecturerRow[];
+  unstaffedSections: string[];
+}
+
+export const MAX_LECTURERS = 6;
+
 export interface PanelState {
   course: string | null;
+  section?: string | null;
   rawInstructor: string | null;
+  /** E.g. "Instructor of lecture A", shown under the title. */
+  instructorNote?: string | null;
   instructor: ParsedName | null;
   gpa: Loadable<GpaInfo> | null;
   rmp: Loadable<RmpRating> | null;
+  /** Lecture instructors for a course row in the search results. */
+  lecturers?: Loadable<LecturerList> | null;
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(
@@ -160,6 +181,64 @@ function renderRmp(rmp: Loadable<RmpRating>, name: ParsedName): HTMLElement {
   }
 }
 
+function ratingLine(row: LecturerRow): HTMLElement | null {
+  const rmp = row.rmp;
+  if (!rmp) return null;
+  switch (rmp.status) {
+    case "loading":
+    case "signing-in":
+      return status("Loading rating…");
+    case "ok": {
+      const r = rmp.data;
+      if (r.numRatings === 0) return status("No ratings yet · ", "muted", link("RMP", r.url));
+      return status(
+        `${r.avgRating.toFixed(1)}/5 · difficulty ${r.avgDifficulty.toFixed(1)} · ${r.numRatings} ratings · `,
+        "muted",
+        link("RMP", r.url),
+      );
+    }
+    case "no-match":
+      return status("No RateMyProfessor match · ", "muted", link("Search", rmpSearchUrl(row.display)));
+    case "unavailable":
+      return status(rmp.reason);
+    case "error":
+      return status("Rating unavailable.", "error");
+  }
+}
+
+function renderLecturers(lecturers: Loadable<LecturerList>): HTMLElement {
+  switch (lecturers.status) {
+    case "loading":
+    case "signing-in":
+      return status("Loading instructors…");
+    case "no-match":
+      return status("MyPlan lists no sections for this course.");
+    case "unavailable":
+      return status(lecturers.reason);
+    case "error":
+      return status(`Couldn't load instructors: ${lecturers.message}`, "error");
+    case "ok": {
+      const { rows, unstaffedSections } = lecturers.data;
+      const body = h("div", {});
+      if (!rows.length) body.append(status("No instructors listed yet."));
+      for (const row of rows.slice(0, MAX_LECTURERS)) {
+        const label = row.sections.length > 1 ? "Lectures" : "Lecture";
+        body.append(
+          h(
+            "div",
+            { className: "lecturer" },
+            h("div", {}, h("strong", { text: row.display }), h("span", { className: "muted", text: ` · ${label} ${row.sections.join(", ")}` })),
+            ratingLine(row),
+          ),
+        );
+      }
+      if (rows.length > MAX_LECTURERS) body.append(status(`+${rows.length - MAX_LECTURERS} more instructors`));
+      if (unstaffedSections.length) body.append(status(`No instructor listed for ${unstaffedSections.join(", ")}.`));
+      return body;
+    }
+  }
+}
+
 function section(title: string, body: HTMLElement): HTMLElement {
   return h("section", {}, h("h3", { text: title }), body);
 }
@@ -169,12 +248,18 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
   close.setAttribute("aria-label", "Close Dawg Plan panel");
   close.addEventListener("click", onClose);
 
-  const title = [state.course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
+  const course = state.course && state.section ? `${state.course} ${state.section}` : state.course;
+  const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
   const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), close));
+  if (state.instructorNote) root.append(status(state.instructorNote));
 
   if (state.gpa) root.append(section("Average GPA", renderGpa(state.gpa, actions)));
   if (state.gpa?.status === "ok" && state.gpa.data.coi) {
     root.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+  }
+  if (state.lecturers) {
+    const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
+    root.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers)));
   }
   if (state.instructor) {
     if (state.rmp) root.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
@@ -184,8 +269,10 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
         h("p", {}, link("Search UW sites", webSearchUrl(state.instructor.display)), document.createTextNode(" · "), link("UW Directory", "https://directory.uw.edu/")),
       ),
     );
-  } else if (state.rawInstructor === null) {
-    root.append(status("No instructor listed."));
+  } else if (state.rawInstructor === null && !state.lecturers) {
+    root.append(
+      status(state.section ? "No instructor listed for this section." : "Open the course and hover a section to see its instructor."),
+    );
   }
   return root;
 }

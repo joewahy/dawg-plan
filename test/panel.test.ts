@@ -17,6 +17,72 @@ describe("renderPanelBody", () => {
     expect(render().querySelector("h2")?.textContent).toBe("CSE 143 · Stuart Reges");
   });
 
+  it("includes the section in the title and shows the instructor note", () => {
+    const el = render({ section: "AB", instructorNote: "Instructor of lecture A." });
+    expect(el.querySelector("h2")?.textContent).toBe("CSE 143 AB · Stuart Reges");
+    expect(el.textContent).toContain("Instructor of lecture A.");
+  });
+
+  it("explains where instructors are when a row has none", () => {
+    const course = render({ instructor: null, rawInstructor: null, rmp: null });
+    expect(course.textContent).toContain("Open the course and hover a section");
+    const quiz = render({ section: "AE", instructor: null, rawInstructor: null, rmp: null });
+    expect(quiz.textContent).toContain("No instructor listed for this section.");
+  });
+
+  it("lists lecture instructors with their ratings for a course row", () => {
+    const el = render({
+      instructor: null,
+      rawInstructor: null,
+      rmp: null,
+      lecturers: {
+        status: "ok",
+        data: {
+          term: "Winter 2027",
+          unstaffedSections: ["E"],
+          rows: [
+            {
+              name: "Charles Anthony Camacho",
+              display: "Charles Camacho",
+              sections: ["A", "B"],
+              rmp: {
+                status: "ok",
+                data: {
+                  firstName: "Charles",
+                  lastName: "Camacho",
+                  department: "Mathematics",
+                  avgRating: 4.06,
+                  avgDifficulty: 3.2,
+                  wouldTakeAgainPercent: 80,
+                  numRatings: 115,
+                  url: "https://www.ratemyprofessors.com/professor/1",
+                },
+              },
+            },
+            { name: "Jonah K Ostroff", display: "Jonah Ostroff", sections: ["C"], rmp: { status: "no-match" } },
+            { name: "Pat Q", display: "Pat Q", sections: ["D"], rmp: { status: "loading" } },
+          ],
+        },
+      },
+    });
+    const text = el.textContent ?? "";
+    expect(text).toContain("Instructors · Winter 2027");
+    expect(text).toContain("Charles Camacho · Lectures A, B");
+    expect(text).toContain("4.1/5 · difficulty 3.2 · 115 ratings");
+    expect(text).toContain("Jonah Ostroff · Lecture C");
+    expect(text).toContain("No RateMyProfessor match");
+    expect(text).toContain("Loading rating…");
+    expect(text).toContain("No instructor listed for E.");
+    expect(text).not.toContain("Open the course");
+  });
+
+  it("caps the instructor list", () => {
+    const rows = Array.from({ length: 8 }, (_, i) => ({ name: `P ${i}`, display: `P ${i}`, sections: ["A"], rmp: null }));
+    const el = render({ instructor: null, rawInstructor: null, rmp: null, lecturers: { status: "ok", data: { term: null, rows, unstaffedSections: [] } } });
+    expect(el.querySelectorAll(".lecturer").length).toBe(6);
+    expect(el.textContent).toContain("+2 more instructors");
+  });
+
   it("shows loading states", () => {
     expect(render().textContent).toContain("Loading…");
   });

@@ -1,7 +1,7 @@
 import { sendRequest } from "../shared/messages";
 import { parseInstructorName } from "../shared/names";
 import { contextFor, type CourseContext } from "./myplan";
-import { createPanel, type PanelState } from "./panel";
+import { createPanel, MAX_LECTURERS, type LecturerRow, type PanelState } from "./panel";
 import type { AnchorRect } from "./position";
 
 const SHOW_DELAY = 300;
@@ -53,12 +53,21 @@ function show(ctx: CourseContext) {
   const id = ++request;
 
   const instructor = ctx.instructor ? parseInstructorName(ctx.instructor) : null;
+  // A search-results row: the course has no instructor on the page, so ask MyPlan for its lectures.
+  const isCourseRow = !!ctx.course && !ctx.instructor && ctx.section == null;
+  const note = [
+    ctx.instructorFrom ? `Instructor of lecture ${ctx.instructorFrom}` : null,
+    ctx.otherInstructors?.length ? `Also teaching: ${ctx.otherInstructors.join(", ")}` : null,
+  ].filter(Boolean);
   state = {
     course: ctx.course,
+    section: ctx.section ?? null,
     rawInstructor: ctx.instructor,
+    instructorNote: note.length ? `${note.join(". ")}.` : null,
     instructor,
     gpa: ctx.course ? { status: "loading" } : null,
     rmp: instructor ? { status: "loading" } : null,
+    lecturers: isCourseRow ? { status: "loading" } : null,
   };
   panel.render(state, anchorFor(ctx.row));
 
@@ -75,12 +84,46 @@ function show(ctx: CourseContext) {
       (err) => update({ gpa: { status: "error", message: errorMessage(err) } }),
     );
   }
+  if (isCourseRow && ctx.course) loadLecturers(ctx.course, update);
   if (instructor && ctx.instructor) {
     sendRequest({ type: "rmp", instructor: ctx.instructor }).then(
       (rmp) => update({ rmp }),
       (err) => update({ rmp: { status: "error", message: errorMessage(err) } }),
     );
   }
+}
+
+function loadLecturers(course: string, update: (patch: Partial<PanelState>) => void) {
+  const setRating = (index: number, rmp: LecturerRow["rmp"]) => {
+    const lecturers = state?.lecturers;
+    if (lecturers?.status !== "ok") return;
+    const rows = lecturers.data.rows.map((row, i) => (i === index ? { ...row, rmp } : row));
+    update({ lecturers: { status: "ok", data: { ...lecturers.data, rows } } });
+  };
+
+  sendRequest({ type: "sections", course }).then(
+    (result) => {
+      if (result.status !== "ok") return update({ lecturers: result });
+      const rows: LecturerRow[] = result.data.instructors.map(({ name, sections }) => {
+        const parsed = parseInstructorName(name);
+        return { name, display: parsed?.display ?? name, sections, rmp: parsed ? { status: "loading" } : null };
+      });
+      update({
+        lecturers: {
+          status: "ok",
+          data: { term: result.data.term, rows, unstaffedSections: result.data.unstaffedSections },
+        },
+      });
+      rows.slice(0, MAX_LECTURERS).forEach((row, i) => {
+        if (!row.rmp) return;
+        sendRequest({ type: "rmp", instructor: row.name }).then(
+          (rmp) => setRating(i, rmp),
+          (err) => setRating(i, { status: "error", message: errorMessage(err) }),
+        );
+      });
+    },
+    (err) => update({ lecturers: { status: "error", message: errorMessage(err) } }),
+  );
 }
 
 function signIn() {
