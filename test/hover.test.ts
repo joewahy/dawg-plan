@@ -32,8 +32,11 @@ describe("startHover", () => {
     hoverRow("r1");
     expect(panels()).toHaveLength(1);
     const pinnedHost = panels()[0]!;
+    expect(pinnedHost.classList.contains("soft")).toBe(true);
     (pinnedHost.shadowRoot!.querySelector(".pin") as HTMLButtonElement).click();
     expect(pinnedHost.classList.contains("floating")).toBe(false);
+    // A pinned card keeps the hover cards' soft look.
+    expect(pinnedHost.classList.contains("soft")).toBe(true);
 
     hoverRow("r2");
     expect(panels()).toHaveLength(2);

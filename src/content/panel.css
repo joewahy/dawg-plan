@@ -1,5 +1,7 @@
 :host {
   all: initial;
+  /* Use MyPlan's own typeface; all: initial would otherwise drop it. */
+  font-family: inherit;
   display: block;
   position: absolute;
   top: 0;
@@ -8,30 +10,85 @@
 }
 
 .panel {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 16px 12px;
+  /* Shows the row's own color (white or a table stripe) through the card. */
+  background: transparent;
+  color: #1f1a24;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Hover cards: no border, in the row's own color. */
+:host(.soft) .panel {
+  border-color: transparent;
+  border-radius: 6px;
+}
+
+/* Course pages: no box, title underlined like MyPlan's section headings. */
+:host(.section) .panel {
+  padding: 0 0 4px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+:host(.section) header {
+  padding-bottom: 4px;
+  border-bottom: 2px solid #f0e4bf;
+}
+
+:host(.section) h2 {
+  font-size: 16px;
+}
+
+/* The title lines up with MyPlan's headings; the content sits indented under
+   it, like the Course Sections box below. */
+:host(.section) .columns {
+  padding: 4px 20px 0;
+}
+
+/* Course pages have the room: the two prerequisite lists sit side by side. */
+:host(.section) .side {
+  flex-basis: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(200px, 260px));
+  column-gap: 28px;
+  align-items: start;
+}
+
+:host(.floating) .panel {
+  background: var(--dp-row-bg, #fff);
+  box-shadow: 0 10px 28px rgb(45 25 80 / 0.22), 0 2px 6px rgb(45 25 80 / 0.12);
+}
+
+.columns {
+  display: flex;
+  align-items: start;
+  gap: 24px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   column-gap: 28px;
   align-items: start;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 10px 16px 12px;
-  background: #fff;
-  color: #1f1a24;
-  border: 1px solid #ddd6e8;
-  border-left: 4px solid #4b2e83;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgb(45 25 80 / 0.1);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-:host(.floating) .panel {
-  box-shadow: 0 10px 28px rgb(45 25 80 / 0.22), 0 2px 6px rgb(45 25 80 / 0.12);
-}
-
-.panel > header,
-.panel > p,
-.panel > section.full {
+.main > p,
+.main > section.full {
   grid-column: 1 / -1;
+}
+
+.side {
+  flex: 0 0 260px;
+  padding-left: 20px;
+  border-left: 1px solid #ece9f1;
 }
 
 .lecturers {
@@ -86,13 +143,12 @@ h2 {
   font-weight: 600;
 }
 
+/* Like MyPlan's own field labels: bold, sentence case. */
 h3 {
   margin: 10px 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #4b2e83;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f1a24;
 }
 
 p {
@@ -197,6 +253,16 @@ p {
   margin-top: 6px;
 }
 
+.courses {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.courses li {
+  margin-top: 2px;
+}
+
 .lecturer strong {
   font-weight: 600;
 }
@@ -222,8 +288,20 @@ p {
 }
 
 .value {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
   font-size: 18px;
   font-weight: 600;
+}
+
+/* "/ 5" beside a rating, small and raised like RateMyProfessor's. */
+.of {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #8a8494;
 }
 
 .label,
@@ -237,6 +315,12 @@ p {
   font-size: 12px;
 }
 
+/* MyPlan's link blue, sampled from its pages; no underline until hover, like MyPlan. */
 a {
-  color: #4b2e83;
+  color: #3068d8;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
 }

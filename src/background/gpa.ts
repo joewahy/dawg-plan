@@ -1,4 +1,4 @@
-import type { CoiInfo, GpaInfo, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, SourceResult } from "../shared/messages";
 
 const API = "https://dawgpath.uw.edu/api/v1/courses/details/";
 export const DAWGPATH_HOME = "https://dawgpath.uw.edu/";
@@ -11,6 +11,45 @@ interface DawgPathDetails {
   coi_data?: { course_coi?: number | null; curric_coi?: number | null } | null;
   /** gpa is the grade times ten as a string ("0".."40"). */
   gpa_distro?: { count: number; gpa: string }[] | null;
+  prereq_graph?: PrereqGraph | null;
+}
+
+/**
+ * DawgPath's prerequisite map, columns of a pandas frame keyed by row: each
+ * edge runs from a prerequisite to the course that requires it, and nodes give
+ * the courses' titles. Shape from uw-it-aca/pathways (prereq-course-list.vue).
+ */
+export interface PrereqGraph {
+  x?: {
+    nodes?: {
+      department_abbrev?: Record<string, string> | null;
+      course_number?: Record<string, number> | null;
+      course_title?: Record<string, string> | null;
+    } | null;
+    edges?: { from?: Record<string, string> | null; to?: Record<string, string> | null } | null;
+  } | null;
+}
+
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+const byCourse = (a: CourseRef, b: CourseRef) => a.course.localeCompare(b.course, "en", { numeric: true });
+
+/** Like DawgPath's list view: edges into the course are its prerequisites, edges out of it what it is a prerequisite for. */
+export function parsePrereqs(graph: PrereqGraph | null | undefined, course: string): { prereqs: CourseRef[]; prereqFor: CourseRef[] } {
+  const nodes = graph?.x?.nodes;
+  const titles = new Map<string, string>();
+  for (const [key, dept] of Object.entries(nodes?.department_abbrev ?? {})) {
+    const number = nodes?.course_number?.[key];
+    const title = nodes?.course_title?.[key];
+    if (number != null && title) titles.set(clean(`${dept} ${number}`), title);
+  }
+  const self = clean(course);
+  const list = (ids: Record<string, string> | null | undefined): CourseRef[] =>
+    [...new Set(Object.values(ids ?? {}).filter((id) => typeof id === "string").map(clean))]
+      .filter((id) => id && id !== self)
+      .map((id) => ({ course: id, title: titles.get(id) ?? null }))
+      .sort(byCourse);
+  const edges = graph?.x?.edges;
+  return { prereqs: list(edges?.from), prereqFor: list(edges?.to) };
 }
 
 export function averageGpa(distro: { count: number; gpa: string }[]): { average: number; count: number } | null {
@@ -63,6 +102,7 @@ export async function lookupGpa(course: string, fetchFn: typeof fetch): Promise<
       instructorAverageGpa: null,
       coi: details ? parseCoi(details) : null,
       url: DAWGPATH_HOME,
+      ...parsePrereqs(details?.prereq_graph, details?.course_id ?? course),
     },
   };
 }

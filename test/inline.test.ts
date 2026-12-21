@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cardBox, OPEN_MS, RowSpace, SCROLL_MS, scrollToFit, smoothScrollBy, spaceTargets } from "../src/content/inline";
+import { cardBox, OPEN_MS, pickBackground, rowBackground, RowSpace, SCROLL_MS, scrollToFit, smoothScrollBy, spaceTargets } from "../src/content/inline";
 
 function table() {
   document.body.innerHTML = `<table>
@@ -111,5 +111,36 @@ describe("smoothScrollBy", () => {
     vi.advanceTimersByTime(SCROLL_MS + 50);
     expect(top).toBe(300);
     vi.useRealTimers();
+  });
+});
+
+describe("pickBackground", () => {
+  const none = { backgroundColor: "rgba(0, 0, 0, 0)", boxShadow: "none" };
+
+  it("is white when nothing is painted", () => {
+    expect(pickBackground([none, none])).toBe("rgb(255, 255, 255)");
+  });
+
+  it("takes the first opaque background from the inside out", () => {
+    expect(pickBackground([none, { backgroundColor: "rgb(245, 246, 248)", boxShadow: "none" }, { backgroundColor: "rgb(0, 0, 0)", boxShadow: "none" }])).toBe(
+      "rgb(245, 246, 248)",
+    );
+  });
+
+  it("lays a Bootstrap stripe tint over the background", () => {
+    const stripe = { backgroundColor: "rgba(0, 0, 0, 0)", boxShadow: "rgba(0, 0, 0, 0.05) 0px 0px 0px 9999px inset" };
+    expect(pickBackground([stripe, { backgroundColor: "rgb(255, 255, 255)", boxShadow: "none" }])).toBe("rgb(242, 242, 242)");
+  });
+
+  it("ignores ordinary shadows", () => {
+    const shadow = { backgroundColor: "rgba(0, 0, 0, 0)", boxShadow: "rgba(0, 0, 0, 0.2) 0px 2px 4px 0px" };
+    expect(pickBackground([shadow])).toBe("rgb(255, 255, 255)");
+  });
+});
+
+describe("rowBackground", () => {
+  it("reads the row's color from the page", () => {
+    document.body.innerHTML = `<table><tbody><tr id="r" style="background-color: rgb(240, 241, 243)"><td>MATH 124</td></tr></tbody></table>`;
+    expect(rowBackground(document.getElementById("r")!)).toBe("rgb(240, 241, 243)");
   });
 });

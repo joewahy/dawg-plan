@@ -48,8 +48,10 @@ export function startCoursePage(): () => void {
     const panel = createPanel(
       undefined,
       { onSignIn: () => void card.signIn() },
-      // The list's last item already ends with a 1rem margin; leave room before Course Sections.
-      { spacing: { above: 4, below: 24 }, closable: false },
+      // The list's last item already ends with a 1rem margin; leave room before
+      // Course Sections. The overview list is a Bootstrap .row (-12 px side
+      // margins), so a 12 px inset lines the card up with MyPlan's headings.
+      { spacing: { above: 4, below: 24 }, closable: false, look: "section", inset: 12 },
     );
     card = loadCard({ course, instructor: null, section: null, row: anchor }, (state) => panel.render(state));
     panel.render(card.state, anchor);

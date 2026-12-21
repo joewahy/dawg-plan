@@ -151,3 +151,47 @@ export function smoothScrollBy(container: Element, by: number) {
   };
   scrollAnimation = requestAnimationFrame(step);
 }
+
+type Rgba = [number, number, number, number];
+
+function parseColor(c: string): Rgba | null {
+  const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/.exec(c);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] == null ? 1 : Number(m[4])] : null;
+}
+
+/** A huge inset box-shadow is how Bootstrap tables paint striped and hovered rows. */
+function insetTint(boxShadow: string): Rgba | null {
+  if (!/inset/.test(boxShadow) || !/\b\d{3,}px/.test(boxShadow)) return null;
+  return parseColor(boxShadow);
+}
+
+/**
+ * The color a row shows, from its computed styles innermost first (a cell,
+ * the row, then its ancestors): the first opaque background, with any table
+ * stripe tint above it laid on top. White when nothing is painted.
+ */
+export function pickBackground(layers: { backgroundColor: string; boxShadow: string }[]): string {
+  let tint: Rgba | null = null;
+  let base: Rgba = [255, 255, 255, 1];
+  for (const layer of layers) {
+    tint ??= insetTint(layer.boxShadow);
+    const bg = parseColor(layer.backgroundColor);
+    if (bg && bg[3] > 0) {
+      base = bg;
+      break;
+    }
+  }
+  const [r, g, b] = tint ? base.slice(0, 3).map((v, i) => Math.round(tint[i]! * tint[3] + v * (1 - tint[3]))) : base;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/** The color behind a row, for a card that floats over the rows below it. */
+export function rowBackground(row: Element): string {
+  const tr = row instanceof HTMLTableSectionElement ? row.rows[0] : row instanceof HTMLTableRowElement ? row : null;
+  const layers: { backgroundColor: string; boxShadow: string }[] = [];
+  for (let el: Element | null = tr?.cells[0] ?? row; el; el = el.parentElement) {
+    const { backgroundColor, boxShadow } = getComputedStyle(el);
+    layers.push({ backgroundColor, boxShadow });
+  }
+  return pickBackground(layers);
+}

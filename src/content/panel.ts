@@ -1,7 +1,7 @@
-import type { CoiInfo, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
-import { cardBox, reducedMotion, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
+import { cardBox, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
@@ -60,8 +60,10 @@ function h<K extends keyof HTMLElementTagNameMap>(
 
 const link = (text: string, href: string) => h("a", { text, href });
 
-function stat(label: string, value: string): HTMLElement {
-  return h("div", { className: "stat" }, h("span", { className: "value", text: value }), h("span", { className: "label", text: label }));
+/** A big number over a small label; outOf puts a small "/ 5" beside the number, as RateMyProfessor does. */
+function stat(label: string, value: string, outOf?: number): HTMLElement {
+  const number = h("span", { className: "value", text: value }, outOf ? h("span", { className: "of", text: `/ ${outOf}` }) : null);
+  return h("div", { className: "stat" }, number, h("span", { className: "label", text: label }));
 }
 
 function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[]): HTMLElement {
@@ -69,6 +71,25 @@ function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[
 }
 
 const DAWGPATH_URL = "https://dawgpath.uw.edu/";
+
+export function dawgPathCourseUrl(course: string): string {
+  return `${DAWGPATH_URL}course?id=${encodeURIComponent(course)}&campus=seattle`;
+}
+
+export const MAX_PREREQS = 6;
+
+/** A course list from DawgPath's prerequisite map; long lists end with a link to the rest on DawgPath. */
+function renderCourses(courses: CourseRef[], empty: string, course: string): HTMLElement {
+  if (!courses.length) return status(empty);
+  const list = h("ul", { className: "courses" });
+  for (const c of courses.slice(0, MAX_PREREQS)) {
+    list.append(h("li", {}, link(c.course, dawgPathCourseUrl(c.course)), c.title ? h("span", { className: "muted", text: ` ${c.title}` }) : null));
+  }
+  if (courses.length > MAX_PREREQS) {
+    list.append(h("li", {}, link(`+${courses.length - MAX_PREREQS} more on DawgPath`, dawgPathCourseUrl(course))));
+  }
+  return list;
+}
 
 export function rmpSearchUrl(name: string): string {
   return `https://www.ratemyprofessors.com/search/professors/1530?q=${encodeURIComponent(name)}`;
@@ -88,9 +109,9 @@ function renderGpa(gpa: Loadable<GpaInfo>, actions: PanelActions): HTMLElement {
       return h(
         "div",
         { className: "stats" },
-        stat("course avg GPA", gpa.data.averageGpa.toFixed(2)),
-        gpa.data.instructorAverageGpa != null ? stat("this instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
-        stat("grades", gpa.data.gradeCount.toLocaleString("en-US")),
+        stat("Avg. GPA", gpa.data.averageGpa.toFixed(2)),
+        gpa.data.instructorAverageGpa != null ? stat("This Instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
+        stat("Grades", gpa.data.gradeCount.toLocaleString("en-US")),
         link("DawgPath", gpa.data.url),
       );
     case "no-match":
@@ -123,7 +144,7 @@ function coiMeaning(n: number): string {
 const scalePercent = (n: number) => `${Math.round((Math.max(-5, Math.min(5, n)) + 5) * 1000) / 100}%`;
 
 function renderCoi(coi: CoiInfo): HTMLElement {
-  const deptLabel = `${coi.department ?? "dept"} avg`;
+  const deptLabel = `${coi.department ?? "Dept."} Avg.`;
   const scale = h("div", { className: "coi-scale" }, h("div", { className: "coi-zero" }));
   scale.setAttribute("role", "img");
   scale.setAttribute("aria-label", `COI ${formatCoi(coi.course)} on a scale from −5 to 5`);
@@ -166,9 +187,9 @@ function renderRmp(rmp: Loadable<RmpRating>, name: ParsedName): HTMLElement {
         h(
           "div",
           { className: "stats" },
-          stat("rating / 5", r.avgRating.toFixed(1)),
-          stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
-          stat("would take again", r.wouldTakeAgainPercent == null ? "–" : `${Math.round(r.wouldTakeAgainPercent)}%`),
+          stat("Rating", r.avgRating.toFixed(1), 5),
+          stat("Difficulty", r.avgDifficulty.toFixed(1), 5),
+          stat("Would Take Again", r.wouldTakeAgainPercent == null ? "n/a" : `${Math.round(r.wouldTakeAgainPercent)}%`),
         ),
         h("p", { className: "muted" }, document.createTextNode(`${r.numRatings} ratings · ${r.department} · `), link("View on RMP", r.url)),
       );
@@ -195,9 +216,9 @@ function ratingLine(row: LecturerRow): HTMLElement | null {
       return h(
         "div",
         { className: "stats" },
-        stat("rating / 5", r.avgRating.toFixed(1)),
-        stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
-        stat("ratings", r.numRatings.toLocaleString("en-US")),
+        stat("Rating", r.avgRating.toFixed(1), 5),
+        stat("Difficulty", r.avgDifficulty.toFixed(1), 5),
+        stat("Ratings", r.numRatings.toLocaleString("en-US")),
         link("RMP", r.url),
       );
     }
@@ -265,29 +286,40 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   const course = state.course && state.section ? `${state.course} ${state.section}` : state.course;
   const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
   const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), h("div", { className: "actions" }, pin, close)));
-  if (state.instructorNote) root.append(status(state.instructorNote));
+  // Prerequisite lists go in a column of their own on the right.
+  const main = h("div", { className: "main" });
+  const side = h("div", { className: "side" });
+  if (state.instructorNote) main.append(status(state.instructorNote));
 
-  if (state.gpa) root.append(section("Average GPA", renderGpa(state.gpa, actions)));
+  if (state.gpa) main.append(section("Average GPA", renderGpa(state.gpa, actions)));
   if (state.gpa?.status === "ok" && state.gpa.data.coi) {
-    root.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+    main.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+  }
+  if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
+    const { course: id, prereqs, prereqFor } = state.gpa.data;
+    side.append(section("Prerequisites", renderCourses(prereqs, "None listed.", id)));
+    side.append(section("Prerequisite For", renderCourses(prereqFor, "No courses list it.", id)));
   }
   if (state.lecturers) {
     const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
-    root.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers), "full"));
+    // "Instructor" once the list turns out to hold one; plural while loading or for several.
+    const heading = state.lecturers.status === "ok" && state.lecturers.data.rows.length === 1 ? "Instructor" : "Instructors";
+    main.append(section(term ? `${heading} · ${term}` : heading, renderLecturers(state.lecturers), "full"));
   }
   if (state.instructor) {
-    if (state.rmp) root.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
-    root.append(
+    if (state.rmp) main.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
+    main.append(
       section(
         "Instructor",
         h("p", {}, link("Search UW sites", webSearchUrl(state.instructor.display)), document.createTextNode(" · "), link("UW Directory", "https://directory.uw.edu/")),
       ),
     );
   } else if (state.rawInstructor === null && !state.lecturers) {
-    root.append(
+    main.append(
       status(state.section ? "No instructor listed for this section." : "Open the course and hover a section to see its instructor."),
     );
   }
+  root.append(h("div", { className: "columns" }, main, side.childElementCount ? side : null));
   return root;
 }
 
@@ -323,6 +355,14 @@ export interface PanelOptions {
   spacing?: { above: number; below: number };
   /** Show the × button. Default true. */
   closable?: boolean;
+  /**
+   * outlined (default): white with a gray border. soft: light gray fill, no
+   * border (hover cards). section: no box, title underlined like MyPlan's
+   * section headings (course pages).
+   */
+  look?: "outlined" | "soft" | "section";
+  /** Gap in px between the row's sides and the card. Default 8. */
+  inset?: number;
 }
 
 /**
@@ -335,6 +375,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   const host = document.createElement("div");
   host.setAttribute("data-dawg-plan-panel", "");
   if (options.floating) host.classList.add("floating");
+  if (options.look && options.look !== "outlined") host.classList.add(options.look);
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = css;
@@ -356,7 +397,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
       const row = rowSpace.row;
       if (!row || !isOpen()) return null;
       if (!row.isConnected) return () => destroy();
-      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, 8, spacing.above);
+      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, options.inset ?? 8, spacing.above);
       const height = host.getBoundingClientRect().height;
       return () => {
         host.style.left = `${box.left}px`;
@@ -385,6 +426,9 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     const shift = row.getBoundingClientRect().top - before;
     if (shift) scrollContainerOf(row).scrollBy({ top: shift, behavior: "instant" });
     rowSpace.open(row);
+    // Inline cards are see-through, so they show their row's color; a floating
+    // card covers other rows and takes this color instead.
+    host.style.setProperty("--dp-row-bg", rowBackground(row));
   }
 
   // Scrolls so the whole card is in view, once for the size a loaded card
