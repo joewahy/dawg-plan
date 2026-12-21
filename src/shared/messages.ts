@@ -28,11 +28,19 @@ export interface CourseRef {
   title: string | null;
 }
 
+/** One bar of DawgPath's course grade distribution: students who earned this grade (0.0 to 4.0 in steps of 0.1). */
+export interface GradeBucket {
+  grade: number;
+  count: number;
+}
+
 export interface GpaInfo {
   course: string;
   title: string | null;
   averageGpa: number;
   gradeCount: number;
+  /** All 41 grades from 0.0 to 4.0, zeros included; pass/fail grades are not in DawgPath's data. */
+  distribution?: GradeBucket[];
   instructorAverageGpa: number | null;
   coi: CoiInfo | null;
   url: string;

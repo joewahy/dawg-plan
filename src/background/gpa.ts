@@ -1,4 +1,4 @@
-import type { CoiInfo, CourseRef, GpaInfo, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, SourceResult } from "../shared/messages";
 
 const API = "https://dawgpath.uw.edu/api/v1/courses/details/";
 export const DAWGPATH_HOME = "https://dawgpath.uw.edu/";
@@ -64,6 +64,17 @@ export function averageGpa(distro: { count: number; gpa: string }[]): { average:
   return count ? { average: points / count, count } : null;
 }
 
+/** Counts per grade from 0.0 to 4.0 in steps of 0.1 (41 buckets), zeros for grades with no students. */
+export function gradeDistribution(distro: { count: number; gpa: string }[]): GradeBucket[] {
+  const buckets = Array.from({ length: 41 }, (_, i) => ({ grade: i / 10, count: 0 }));
+  for (const bucket of distro) {
+    const tenths = Math.round(Number(bucket.gpa));
+    if (!Number.isFinite(tenths) || tenths < 0 || tenths > 40 || !(bucket.count > 0)) continue;
+    buckets[tenths]!.count += bucket.count;
+  }
+  return buckets;
+}
+
 const finite = (n: unknown): number | null => (typeof n === "number" && Number.isFinite(n) ? n : null);
 
 export function parseCoi(details: DawgPathDetails): CoiInfo | null {
@@ -99,6 +110,7 @@ export async function lookupGpa(course: string, fetchFn: typeof fetch): Promise<
       title: details?.course_title ?? null,
       averageGpa: stats.average,
       gradeCount: stats.count,
+      distribution: gradeDistribution(details?.gpa_distro ?? []),
       instructorAverageGpa: null,
       coi: details ? parseCoi(details) : null,
       url: DAWGPATH_HOME,
