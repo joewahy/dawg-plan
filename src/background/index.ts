@@ -3,6 +3,7 @@ import { parseInstructorName } from "../shared/names";
 import { createCache, createRateLimiter, DAY, type StorageLike } from "./cache";
 import { lookupGpa } from "./gpa";
 import { lookupRmp } from "./rmp";
+import { ensureSignedIn } from "./signin";
 
 const cache = createCache(chrome.storage.local as unknown as StorageLike);
 const rmpLimit = createRateLimiter(750);
@@ -16,7 +17,11 @@ function ttlFor(result: SourceResult<unknown>): number {
   return 0;
 }
 
-async function handle(msg: Request): Promise<SourceResult<unknown>> {
+function normalizeCourse(course: string): string {
+  return course.replace(/\s+/g, " ").trim().toUpperCase();
+}
+
+async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promise<SourceResult<unknown>> {
   switch (msg.type) {
     case "rmp": {
       const name = parseInstructorName(msg.instructor);
@@ -24,16 +29,25 @@ async function handle(msg: Request): Promise<SourceResult<unknown>> {
       return cache.wrap(`rmp:v1:${name.key}`, () => lookupRmp(name, rateLimitedFetch), ttlFor);
     }
     case "gpa": {
-      const course = msg.course.replace(/\s+/g, " ").trim().toUpperCase();
-      return cache.wrap(`gpa:v1:${course}`, () => lookupGpa(course, dawgPathFetch), ttlFor);
+      const course = normalizeCourse(msg.course);
+      return cache.wrap(`gpa:v2:${course}`, () => lookupGpa(course, dawgPathFetch), ttlFor);
+    }
+    case "dawgpath-signin": {
+      const outcome = await ensureSignedIn(normalizeCourse(msg.course), sender.tab, {
+        fetchFn: dawgPathFetch,
+        tabs: chrome.tabs,
+      });
+      if (outcome === "cancelled") return { status: "unavailable", reason: "Sign-in was cancelled.", signIn: true };
+      if (outcome === "timeout") return { status: "unavailable", reason: "Sign-in timed out.", signIn: true };
+      return handle({ type: "gpa", course: msg.course }, sender);
     }
     default:
       return { status: "error", message: "Unknown request" };
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: Request, _sender, sendResponse) => {
-  handle(msg).then(sendResponse, (err: unknown) =>
+chrome.runtime.onMessage.addListener((msg: Request, sender, sendResponse) => {
+  handle(msg, sender).then(sendResponse, (err: unknown) =>
     sendResponse({ status: "error", message: err instanceof Error ? err.message : String(err) }),
   );
   return true;

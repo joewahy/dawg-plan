@@ -1,4 +1,10 @@
 {
+  "coi_data": {
+    "course_coi": -1.0,
+    "course_level_coi": 0.2,
+    "curric_coi": -0.1,
+    "percent_in_range": 31.5
+  },
   "course_campus": "seattle",
   "course_credits": "4.0",
   "course_id": "CSE 331",

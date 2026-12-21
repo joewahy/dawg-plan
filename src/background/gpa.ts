@@ -1,12 +1,14 @@
-import type { GpaInfo, SourceResult } from "../shared/messages";
+import type { CoiInfo, GpaInfo, SourceResult } from "../shared/messages";
 
 const API = "https://dawgpath.uw.edu/api/v1/courses/details/";
 export const DAWGPATH_HOME = "https://dawgpath.uw.edu/";
-const SIGN_IN: SourceResult<GpaInfo> = { status: "unavailable", reason: "Sign in to DawgPath to see GPA." };
+const SIGN_IN: SourceResult<GpaInfo> = { status: "unavailable", reason: "Sign in to DawgPath to see GPA.", signIn: true };
 
 interface DawgPathDetails {
   course_id?: string;
   course_title?: string;
+  department_abbrev?: string;
+  coi_data?: { course_coi?: number | null; curric_coi?: number | null } | null;
   /** gpa is the grade times ten as a string ("0".."40"). */
   gpa_distro?: { count: number; gpa: string }[] | null;
 }
@@ -21,6 +23,18 @@ export function averageGpa(distro: { count: number; gpa: string }[]): { average:
     points += bucket.count * grade;
   }
   return count ? { average: points / count, count } : null;
+}
+
+const finite = (n: unknown): number | null => (typeof n === "number" && Number.isFinite(n) ? n : null);
+
+export function parseCoi(details: DawgPathDetails): CoiInfo | null {
+  const course = finite(details.coi_data?.course_coi);
+  if (course == null) return null;
+  return {
+    course,
+    departmentAverage: finite(details.coi_data?.curric_coi),
+    department: details.department_abbrev ?? null,
+  };
 }
 
 export async function lookupGpa(course: string, fetchFn: typeof fetch): Promise<SourceResult<GpaInfo>> {
@@ -47,6 +61,7 @@ export async function lookupGpa(course: string, fetchFn: typeof fetch): Promise<
       averageGpa: stats.average,
       gradeCount: stats.count,
       instructorAverageGpa: null,
+      coi: details ? parseCoi(details) : null,
       url: DAWGPATH_HOME,
     },
   };
