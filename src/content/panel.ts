@@ -1,4 +1,4 @@
-import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, RmpRating, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, RmpRating, SectionNote, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
 import { cardBox, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
@@ -24,6 +24,7 @@ export interface LecturerList {
   term: string | null;
   rows: LecturerRow[];
   unstaffedSections: string[];
+  notes?: SectionNote[];
 }
 
 export const MAX_LECTURERS = 6;
@@ -76,14 +77,19 @@ export function dawgPathCourseUrl(course: string): string {
   return `${DAWGPATH_URL}course?id=${encodeURIComponent(course)}&campus=seattle`;
 }
 
+/** MyPlan's own page for a course (#/courses/MATH%20124), on the MyPlan page the card is shown on. */
+export function myPlanCourseUrl(course: string): string {
+  return `${location.origin}${location.pathname}#/courses/${encodeURIComponent(course)}`;
+}
+
 export const MAX_PREREQS = 6;
 
-/** A course list from DawgPath's prerequisite map; long lists end with a link to the rest on DawgPath. */
+/** A course list from DawgPath's prerequisite map, each course linking to its MyPlan page; long lists end with a link to the rest on DawgPath. */
 function renderCourses(courses: CourseRef[], empty: string, course: string): HTMLElement {
   if (!courses.length) return status(empty);
   const list = h("ul", { className: "courses" });
   for (const c of courses.slice(0, MAX_PREREQS)) {
-    list.append(h("li", {}, link(c.course, dawgPathCourseUrl(c.course)), c.title ? h("span", { className: "muted", text: ` ${c.title}` }) : null));
+    list.append(h("li", {}, link(c.course, myPlanCourseUrl(c.course)), c.title ? h("span", { className: "muted", text: ` ${c.title}` }) : null));
   }
   if (courses.length > MAX_PREREQS) {
     list.append(h("li", {}, link(`+${courses.length - MAX_PREREQS} more on DawgPath`, dawgPathCourseUrl(course))));
@@ -316,6 +322,51 @@ function renderLecturers(lecturers: Loadable<LecturerList>): HTMLElement {
   }
 }
 
+/**
+ * The Time Schedule's notes for the lectures; notes that cover only some
+ * lectures are grouped under one label naming them. All the notes together
+ * are cut to 3 lines (see panel.css), with a View more button once they run
+ * longer than that.
+ */
+function renderNotes(notes: SectionNote[], expanded: boolean, onToggle?: (expanded: boolean) => void): HTMLElement {
+  const list = h("div", { className: expanded ? "notes" : "notes collapsed" });
+  // One label per lecture group, not per note; notes for every lecture come first, unlabelled.
+  const groups = new Map<string, { sections: string[]; texts: string[] }>([["", { sections: [], texts: [] }]]);
+  for (const { text, sections } of notes) {
+    const key = sections.join(",");
+    const group = groups.get(key) ?? { sections, texts: [] };
+    group.texts.push(text);
+    groups.set(key, group);
+  }
+  for (const { sections, texts } of groups.values()) {
+    if (sections.length) list.append(h("p", { className: "note-label", text: `${sections.length > 1 ? "Lectures" : "Lecture"} ${sections.join(", ")}` }));
+    for (const text of texts) list.append(h("p", { text }));
+  }
+
+  // The button sits outside the list: the collapsed list clips what overflows it.
+  const toggle = h("button", { className: "more", text: expanded ? "View less" : "View more" });
+  toggle.hidden = !expanded;
+  toggle.setAttribute("aria-expanded", String(expanded));
+  toggle.addEventListener("click", () => {
+    const open = list.classList.toggle("collapsed") === false;
+    list.classList.remove("cut");
+    toggle.textContent = open ? "View less" : "View more";
+    toggle.setAttribute("aria-expanded", String(open));
+    onToggle?.(open);
+  });
+
+  // Whether the notes are cut off depends on the card's width, so check once laid out and on every resize.
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(() => {
+      if (!list.classList.contains("collapsed")) return;
+      const cut = list.scrollHeight > list.clientHeight + 1;
+      list.classList.toggle("cut", cut);
+      toggle.hidden = !cut;
+    }).observe(list);
+  }
+  return h("div", { className: "notes-wrap" }, list, toggle);
+}
+
 function section(title: string, body: HTMLElement, className?: string): HTMLElement {
   return h("section", { className }, h("h3", { text: title }), body);
 }
@@ -325,6 +376,10 @@ export interface BodyOptions {
    * Show the grade distribution chart over the Course Outcome Index (course pages).
    */
   distribution?: boolean;
+  /** Show the notes in full rather than cut to a few lines. */
+  notesExpanded?: boolean;
+  /** Called when the student expands or collapses the notes. */
+  onNotesToggle?: (expanded: boolean) => void;
 }
 
 /** onClose null leaves out the × button. */
@@ -361,6 +416,9 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   }
   if (state.gpa?.status === "ok" && state.gpa.data.coi) {
     (middle ?? main).append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+  }
+  if (state.lecturers?.status === "ok" && state.lecturers.data.notes?.length) {
+    (middle ?? main).append(section("Notes", renderNotes(state.lecturers.data.notes, !!options.notesExpanded, options.onNotesToggle)));
   }
   if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
     const { course: id, prereqs, prereqFor } = state.gpa.data;
@@ -454,6 +512,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
   let kind: keyof typeof expectedHeight = "section";
   let fittedHeight = 0;
+  let notesExpanded = false;
   let floating = !!options.floating;
   let fitToWindow = !!options.scrollToFit;
   let state: PanelState | null = null;
@@ -534,7 +593,14 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
 
   function draw(next: PanelState, enter: boolean) {
     state = next;
-    const el = renderPanelBody(next, options.closable === false ? null : hide, actions, { distribution: options.distribution });
+    const el = renderPanelBody(next, options.closable === false ? null : hide, actions, {
+      distribution: options.distribution,
+      notesExpanded,
+      onNotesToggle: (open) => {
+        notesExpanded = open;
+        scheduleLayout();
+      },
+    });
     if (enter) el.classList.add("enter");
     if (body) body.replaceWith(el);
     else shadow.append(el);
@@ -550,6 +616,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
         moveTo(row);
         track(placeable);
         fittedHeight = 0;
+        notesExpanded = false;
       }
       draw(next, !!row);
       if (!host.isConnected) document.body.append(host);

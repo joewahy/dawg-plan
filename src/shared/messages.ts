@@ -56,6 +56,14 @@ export interface CourseSections {
   instructors: { name: string; sections: string[] }[];
   /** Lecture sections with no instructor listed. */
   unstaffedSections: string[];
+  /** The Time Schedule's notes for the lectures (e.g. "No Grads Period 1 (11/5/2026-11/22/2026)"). */
+  notes: SectionNote[];
+}
+
+export interface SectionNote {
+  text: string;
+  /** The lecture sections it applies to; empty when it applies to all of them. */
+  sections: string[];
 }
 
 export type Request =

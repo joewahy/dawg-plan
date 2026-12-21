@@ -199,6 +199,79 @@ describe("renderPanelBody", () => {
     }
   });
 
+  it("shows the Time Schedule notes under the Course Outcome Index", () => {
+    const data = { course: "CSE 163", title: null, averageGpa: 3.4, gradeCount: 10, instructorAverageGpa: null, url: "u", coi: { course: -1.4, departmentAverage: -0.1, department: "CSE" } };
+    const notes = [
+      { text: "Offered jointly with CSE 414 B", sections: ["A"] },
+      { text: "No Grads Period 1 (11/5/2026-11/22/2026)", sections: [] },
+      { text: "No Grads Period 1 (A)", sections: ["A"] },
+      { text: "Offered jointly with CSE 414 A", sections: ["B", "C"] },
+      { text: "Data science only", sections: ["B", "C"] },
+    ];
+    const lecturers = { status: "ok" as const, data: { term: "Winter 2027", rows: [], unstaffedSections: [], notes } };
+    const el = renderPanelBody({ ...base, instructor: null, rawInstructor: null, lecturers, gpa: { status: "ok", data } }, null);
+    const middle = el.querySelectorAll(".columns > .col")[1]!;
+    expect([...middle.querySelectorAll("h3")].map((x) => x.textContent)).toEqual(["Course Outcome Index", "Notes"]);
+    // Notes for every lecture first; then one label per lecture group, however many notes it has.
+    expect([...middle.querySelectorAll(".notes p")].map((x) => x.textContent)).toEqual([
+      "No Grads Period 1 (11/5/2026-11/22/2026)",
+      "Lecture A",
+      "Offered jointly with CSE 414 B",
+      "No Grads Period 1 (A)",
+      "Lectures B, C",
+      "Offered jointly with CSE 414 A",
+      "Data science only",
+    ]);
+  });
+
+  it("offers View more only when the notes together are cut off, and expands them", () => {
+    const resizeCallbacks: (() => void)[] = [];
+    vi.stubGlobal("ResizeObserver", class { constructor(cb: () => void) { resizeCallbacks.push(cb); } observe() {} disconnect() {} });
+    let scrollHeight = 60;
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(() => scrollHeight);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(42);
+    try {
+      const notes = Array.from({ length: 6 }, (_, i) => ({ text: `Note ${i + 1}`, sections: [] }));
+      const lecturers = { status: "ok" as const, data: { term: "Winter 2027", rows: [], unstaffedSections: [], notes } };
+      const onNotesToggle = vi.fn();
+      const el = renderPanelBody({ ...base, instructor: null, rawInstructor: null, lecturers }, null, {}, { onNotesToggle });
+      const more = el.querySelector<HTMLButtonElement>("button.more")!;
+      expect(more.hidden).toBe(true);
+      resizeCallbacks.forEach((cb) => cb());
+      expect(more.hidden).toBe(false);
+      expect(more.textContent).toBe("View more");
+      expect(el.querySelector(".notes")!.classList.contains("collapsed")).toBe(true);
+      expect(el.querySelector(".notes")!.classList.contains("cut")).toBe(true);
+
+      more.click();
+      expect(more.textContent).toBe("View less");
+      expect(el.querySelector(".notes")!.classList.contains("collapsed")).toBe(false);
+      expect(onNotesToggle).toHaveBeenLastCalledWith(true);
+      more.click();
+      expect(onNotesToggle).toHaveBeenLastCalledWith(false);
+
+      scrollHeight = 42;
+      resizeCallbacks.forEach((cb) => cb());
+      expect(more.hidden).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps the notes expanded across redraws when asked to", () => {
+    const notes = [{ text: "Long note", sections: [] }];
+    const lecturers = { status: "ok" as const, data: { term: "Winter 2027", rows: [], unstaffedSections: [], notes } };
+    const el = renderPanelBody({ ...base, instructor: null, rawInstructor: null, lecturers }, null, {}, { notesExpanded: true });
+    expect(el.querySelector(".notes")!.classList.contains("collapsed")).toBe(false);
+    expect(el.querySelector<HTMLButtonElement>("button.more")!.textContent).toBe("View less");
+  });
+
+  it("leaves out Notes when the lectures have none", () => {
+    const lecturers = { status: "ok" as const, data: { term: "Winter 2027", rows: [], unstaffedSections: [], notes: [] } };
+    expect(renderPanelBody({ ...base, instructor: null, rawInstructor: null, lecturers }, null).textContent).not.toContain("Notes");
+  });
+
   it("links to DawgPath when signed out", () => {
     const el = render({ gpa: { status: "unavailable", reason: "Sign in to DawgPath to see GPA." } });
     expect([...el.querySelectorAll("a")].some((a) => a.textContent === "Open DawgPath")).toBe(true);
@@ -235,7 +308,7 @@ describe("renderPanelBody", () => {
     expect(el.querySelector("img")).toBeNull();
   });
 
-  it("lists prerequisites and what the course is a prerequisite for, linking to DawgPath", () => {
+  it("lists prerequisites and what the course is a prerequisite for, linking to MyPlan", () => {
     const prereqFor = Array.from({ length: 8 }, (_, i) => ({ course: `CSE ${450 + i}`, title: null }));
     const el = render({
       gpa: {
@@ -257,7 +330,10 @@ describe("renderPanelBody", () => {
     expect(text).toContain("CSE 311 Foundations of Computing I");
     expect(text).toContain("+2 more on DawgPath");
     const link = [...el.querySelectorAll("a")].find((a) => a.textContent === "CSE 311")!;
-    expect(link.href).toBe("https://dawgpath.uw.edu/course?id=CSE%20311&campus=seattle");
+    expect(link.href).toBe(`${location.origin}${location.pathname}#/courses/CSE%20311`);
+    expect([...el.querySelectorAll("a")].find((a) => a.textContent === "+2 more on DawgPath")!.href).toBe(
+      "https://dawgpath.uw.edu/course?id=CSE%20344&campus=seattle",
+    );
     // Only the prerequisite lists sit in the right-hand column.
     expect([...el.querySelectorAll(".side h3")].map((h) => h.textContent)).toEqual(["Prerequisites", "Prerequisite For"]);
     expect(el.querySelector(".main")!.textContent).not.toContain("Prerequisite");

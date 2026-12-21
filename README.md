@@ -7,8 +7,9 @@ A Chrome extension for University of Washington students that adds course and in
 A card with:
 
 - **Average GPA** and **Course Outcome Index (COI)** from DawgPath
-- **Prerequisites** and **Prerequisite For**, from DawgPath's prerequisite map, each linking to DawgPath
+- **Prerequisites** and **Prerequisite For**, from DawgPath's prerequisite map, each linking to its MyPlan course page
 - **Lecture instructors** for the course, each with their **RateMyProfessor** rating, difficulty and number of ratings
+- **Notes** from the Time Schedule for the lectures, such as "No Grads Period 1 (11/5/2026-11/22/2026)"
 
 ### Where it appears
 

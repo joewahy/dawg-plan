@@ -50,7 +50,7 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
     }
     case "sections": {
       const course = normalizeCourse(msg.course);
-      return cache.wrap(`sections:v1:${course}`, () => lookupSections(course, myPlanFetch), (r) =>
+      return cache.wrap(`sections:v2:${course}`, () => lookupSections(course, myPlanFetch), (r) =>
         r.status === "ok" ? DAY : 0,
       );
     }
