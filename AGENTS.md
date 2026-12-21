@@ -21,7 +21,7 @@ Early build. Service worker, RMP client, DawgPath GPA/COI client, name normalize
 [PLAN.md](PLAN.md) is the single working plan: stages, checklist, progress, next actions and a session log. This file holds project facts; PLAN.md holds where the work stands.
 
 - When asked to "continue with PLAN.md", read it, then work on its next actions in order.
-- After finishing each piece of work, before reporting it done, update PLAN.md as its last section describes: tick items, recompute progress, rewrite next actions, add a dated log line. Do this in every session, whatever the task.
+- Update PLAN.md only when the user tells you to (for example "update PLAN.md"), as its last section describes. Do not edit it on your own after finishing work.
 - Keep one PLAN.md at the repo root; never create another plan file.
 
 ## Decisions (agreed 2026-12-09)
