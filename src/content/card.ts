@@ -100,7 +100,7 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
         update({
           lecturers: {
             status: "ok",
-            data: { term: result.data.term, rows, unstaffedSections: result.data.unstaffedSections },
+            data: { term: result.data.term, rows, unstaffedSections: result.data.unstaffedSections, notes: result.data.notes },
           },
         });
         rows.slice(0, MAX_LECTURERS).forEach((row, i) => {

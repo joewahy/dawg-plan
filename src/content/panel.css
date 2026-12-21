@@ -347,6 +347,54 @@ p {
   color: #8a8494;
 }
 
+/* Collapsed notes show at most 3 lines in all: no paragraph margins, so lines stack at exactly 1.4em. */
+.notes p {
+  margin: 0;
+}
+
+/* Same size as the notes, so the 3-line cut stays on a line boundary. */
+.notes .note-label {
+  color: #6b6475;
+}
+
+/* Space between lecture groups only when expanded: in the collapsed 3-line cut it would break the line boundary. */
+.notes:not(.collapsed) .note-label {
+  margin-top: 8px;
+}
+
+.notes:not(.collapsed) .note-label:first-child {
+  margin-top: 0;
+}
+
+.notes.collapsed {
+  max-height: 4.2em;
+  overflow: hidden;
+}
+
+.notes.cut {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.2em), transparent);
+}
+
+.more {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3068d8;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.more[hidden] {
+  display: none;
+}
+
 .label,
 .muted {
   color: #6b6475;

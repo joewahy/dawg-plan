@@ -1,0 +1,51 @@
+{
+  "_comment": "Trimmed GET https://course-app-api.planning.sis.uw.edu/api/courses/CSE%20163/details?courseId=da10d70f-17a9-4975-ab11-6fd654ffc0c4 (signed in). Only the fields the extension reads; the plan section is removed. A quiz section is kept to show it is skipped.",
+  "courseSummaryDetails": {
+    "code": "CSE    163",
+    "courseTitle": "Intermediate Data Programming",
+    "scheduledTerms": [
+      "Winter 2027"
+    ]
+  },
+  "courseOfferingInstitutionList": [
+    {
+      "code": 0,
+      "name": "Seattle",
+      "courseOfferingTermList": [
+        {
+          "term": "Winter 2027",
+          "activityOfferingItemList": [
+            {
+              "code": "A",
+              "activityOfferingType": "lecture",
+              "primary": true,
+              "primaryActivityOfferingCode": "A",
+              "registrationCode": "12841",
+              "instructor": "Suh Young Choi",
+              "allInstructors": [
+                {
+                  "name": "Suh Young Choi"
+                }
+              ],
+              "timeScheduleGeneratedComments": [
+                "No Grads Period 1 (11/5/2026-11/22/2026)"
+              ]
+            },
+            {
+              "code": "AB",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "A",
+              "registrationCode": "12842",
+              "instructor": null,
+              "allInstructors": [],
+              "timeScheduleGeneratedComments": [
+                "Quiz Section"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

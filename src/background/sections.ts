@@ -1,4 +1,4 @@
-import type { CourseSections, SourceResult } from "../shared/messages";
+import type { CourseSections, SectionNote, SourceResult } from "../shared/messages";
 
 // MyPlan's own course API, called with the student's MyPlan session cookies.
 const API = "https://course-app-api.planning.sis.uw.edu/api/courses/";
@@ -9,6 +9,7 @@ interface ActivityOffering {
   activityOfferingType?: string;
   instructor?: string | null;
   allInstructors?: { name?: string | null }[] | null;
+  timeScheduleGeneratedComments?: string[] | null;
 }
 
 interface CourseDetails {
@@ -26,8 +27,9 @@ function instructorsOf(offering: ActivityOffering): string[] {
 
 /**
  * Groups the primary (lecture) sections of the first offered term by instructor.
- * Only instructor names and section codes are kept; nothing else from the
- * response (it also carries the student's own plan) is returned or cached.
+ * Only instructor names, section codes and the lectures' Time Schedule notes
+ * are kept; nothing else from the response (it also carries the student's own
+ * plan) is returned or cached.
  */
 export function parseSections(details: CourseDetails | null): CourseSections | null {
   const institutions = details?.courseOfferingInstitutionList ?? [];
@@ -37,8 +39,15 @@ export function parseSections(details: CourseDetails | null): CourseSections | n
 
   const byInstructor = new Map<string, string[]>();
   const unstaffed: string[] = [];
+  const notesBySection = new Map<string, string[]>();
+  let lectures = 0;
   for (const offering of term.activityOfferingItemList ?? []) {
     if (!offering.primary || !offering.code) continue;
+    lectures++;
+    for (const text of offering.timeScheduleGeneratedComments ?? []) {
+      const note = text?.trim();
+      if (note) notesBySection.set(note, [...(notesBySection.get(note) ?? []), offering.code]);
+    }
     const names = instructorsOf(offering);
     if (!names.length) unstaffed.push(offering.code);
     for (const name of names) byInstructor.set(name, [...(byInstructor.get(name) ?? []), offering.code]);
@@ -48,6 +57,7 @@ export function parseSections(details: CourseDetails | null): CourseSections | n
     term: term.term ?? null,
     instructors: [...byInstructor].map(([name, sections]) => ({ name, sections })),
     unstaffedSections: unstaffed,
+    notes: [...notesBySection].map(([text, sections]): SectionNote => ({ text, sections: sections.length === lectures ? [] : sections })),
   };
 }
 

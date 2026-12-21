@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/myplan-api-math124.json";
+import cse163 from "./fixtures/myplan-api-cse163.json";
 import { lookupSections, parseSections } from "../src/background/sections";
 
 function jsonFetch(body: unknown, status = 200) {
@@ -20,7 +21,38 @@ describe("parseSections", () => {
         { name: "Jonah K Ostroff", sections: ["C", "D"] },
       ],
       unstaffedSections: [],
+      notes: [],
     });
+  });
+
+  it("keeps the lectures' Time Schedule notes, not the quiz sections'", () => {
+    expect(parseSections(cse163)).toEqual({
+      term: "Winter 2027",
+      instructors: [{ name: "Suh Young Choi", sections: ["A"] }],
+      unstaffedSections: [],
+      notes: [{ text: "No Grads Period 1 (11/5/2026-11/22/2026)", sections: [] }],
+    });
+  });
+
+  it("names the lectures a note covers when it does not cover all of them", () => {
+    const lecture = (code: string, notes: string[]) => ({ code, primary: true, instructor: "Ann Lee", timeScheduleGeneratedComments: notes });
+    const details = {
+      courseOfferingInstitutionList: [
+        {
+          name: "Seattle",
+          courseOfferingTermList: [
+            {
+              term: "Winter 2027",
+              activityOfferingItemList: [lecture("A", ["Shared note", " Only A and B "]), lecture("B", ["Shared note", "Only A and B"]), lecture("C", ["Shared note", ""])],
+            },
+          ],
+        },
+      ],
+    };
+    expect(parseSections(details)?.notes).toEqual([
+      { text: "Shared note", sections: [] },
+      { text: "Only A and B", sections: ["A", "B"] },
+    ]);
   });
 
   it("falls back to the instructor field and lists lectures without one", () => {
@@ -48,6 +80,7 @@ describe("parseSections", () => {
         { name: "Bo Kim", sections: ["C"] },
       ],
       unstaffedSections: ["B"],
+      notes: [],
     });
   });
 
