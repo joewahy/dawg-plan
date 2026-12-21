@@ -1,0 +1,62 @@
+{
+  "data": {
+    "newSearch": {
+      "teachers": {
+        "edges": [
+          {
+            "node": {
+              "avgDifficulty": 3.5,
+              "avgRating": 3.8,
+              "department": "Computer Science",
+              "firstName": "Stuart",
+              "id": "VGVhY2hlci00OTg3MDI=",
+              "lastName": "Reges",
+              "legacyId": 498702,
+              "numRatings": 263,
+              "wouldTakeAgainPercent": 67.7686
+            }
+          },
+          {
+            "node": {
+              "avgDifficulty": 3,
+              "avgRating": 4.5,
+              "department": "Art History",
+              "firstName": "Stuart",
+              "id": "VGVhY2hlci0xMjI1MTgw",
+              "lastName": "Lingo",
+              "legacyId": 1225180,
+              "numRatings": 52,
+              "wouldTakeAgainPercent": 91.6667
+            }
+          },
+          {
+            "node": {
+              "avgDifficulty": 4.3,
+              "avgRating": 2.8,
+              "department": "Chemical Engineering",
+              "firstName": "Stuart",
+              "id": "VGVhY2hlci0xNDEyMzc1",
+              "lastName": "Adler",
+              "legacyId": 1412375,
+              "numRatings": 20,
+              "wouldTakeAgainPercent": 50
+            }
+          },
+          {
+            "node": {
+              "avgDifficulty": 4.6,
+              "avgRating": 2,
+              "department": "Music",
+              "firstName": "Stuart",
+              "id": "VGVhY2hlci0yMjU1MTQ2",
+              "lastName": "MacDonald",
+              "legacyId": 2255146,
+              "numRatings": 7,
+              "wouldTakeAgainPercent": 14.2857
+            }
+          }
+        ]
+      }
+    }
+  }
+}

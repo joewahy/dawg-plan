@@ -1,0 +1,90 @@
+:host {
+  all: initial;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2147483647;
+}
+
+.panel {
+  width: 300px;
+  max-height: 70vh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: #fff;
+  color: #1f1a24;
+  border: 1px solid #d9d2e3;
+  border-top: 4px solid #4b2e83;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.15);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+h3 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #4b2e83;
+}
+
+p {
+  margin: 4px 0 0;
+}
+
+.close {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: #6b6475;
+  padding: 0 2px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 4px 14px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+
+.value {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.label,
+.muted {
+  color: #6b6475;
+  font-size: 12px;
+}
+
+.error {
+  color: #a1260d;
+  font-size: 12px;
+}
+
+a {
+  color: #4b2e83;
+}
