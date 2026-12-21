@@ -1,4 +1,4 @@
-import type { CoiInfo, CourseRef, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
 import { cardBox, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
@@ -112,7 +112,7 @@ function renderGpa(gpa: Loadable<GpaInfo>, actions: PanelActions): HTMLElement {
         stat("Avg. GPA", gpa.data.averageGpa.toFixed(2)),
         gpa.data.instructorAverageGpa != null ? stat("This Instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
         stat("Grades", gpa.data.gradeCount.toLocaleString("en-US")),
-        link("DawgPath", gpa.data.url),
+        link("DawgPath", dawgPathCourseUrl(gpa.data.course)),
       );
     case "no-match":
       return status("No GPA data for this course.");
@@ -127,6 +127,58 @@ function renderGpa(gpa: Loadable<GpaInfo>, actions: PanelActions): HTMLElement {
     case "error":
       return status(`Couldn't load GPA: ${gpa.message}`, "error");
   }
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, text?: string): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, String(value));
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+/** A step of 1, 2, 5 or 10 times a power of ten that is at least raw. */
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(raw));
+  return ([1, 2, 5, 10].find((m) => m * power >= raw) ?? 10) * power;
+}
+
+const CHART = { width: 520, height: 150, left: 34, right: 6, top: 8, bottom: 22 };
+
+/** DawgPath's grade histogram: one bar per tenth of a grade point, the count in each bar's tooltip. */
+export function renderDistribution(distribution: GradeBucket[], gradeCount: number): HTMLElement {
+  const { width, height, left, right, top, bottom } = CHART;
+  const plotW = width - left - right;
+  const plotH = height - top - bottom;
+  const max = Math.max(1, ...distribution.map((b) => b.count));
+  const tick = niceStep(max / 4);
+  const yMax = Math.ceil(max / tick) * tick;
+  const step = plotW / distribution.length;
+  const y = (n: number) => top + plotH - (n / yMax) * plotH;
+
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, class: "dist", role: "img" });
+  chart.setAttribute("aria-label", `Grade distribution for ${gradeCount.toLocaleString("en-US")} grades`);
+  for (let n = 0; n <= yMax; n += tick) {
+    chart.append(svg("line", { class: n ? "grid" : "axis", x1: left, x2: width - right, y1: y(n), y2: y(n) }));
+    chart.append(svg("text", { class: "tick", x: left - 5, y: y(n) + 3.5, "text-anchor": "end" }, n.toLocaleString("en-US")));
+  }
+  distribution.forEach((b, i) => {
+    const x = left + i * step;
+    if (b.count > 0) {
+      const bar = svg("rect", { class: "bar", x: x + step * 0.15, y: y(b.count), width: step * 0.7, height: top + plotH - y(b.count) });
+      bar.append(svg("title", {}, `${b.grade.toFixed(1)}: ${b.count.toLocaleString("en-US")} ${b.count === 1 ? "student" : "students"}`));
+      chart.append(bar);
+    }
+    if (i % 5 === 0) chart.append(svg("text", { class: "tick", x: x + step / 2, y: height - 6, "text-anchor": "middle" }, b.grade.toFixed(b.grade % 1 ? 1 : 0)));
+  });
+
+  return h(
+    "div",
+    { className: "distribution" },
+    chart as unknown as Node,
+    h("p", { className: "muted", text: `${gradeCount.toLocaleString("en-US")} grades over the past 5 years, pass/fail not included.` }),
+  );
 }
 
 export function formatCoi(n: number): string {
@@ -268,8 +320,15 @@ function section(title: string, body: HTMLElement, className?: string): HTMLElem
   return h("section", { className }, h("h3", { text: title }), body);
 }
 
+export interface BodyOptions {
+  /**
+   * Show the grade distribution chart over the Course Outcome Index (course pages).
+   */
+  distribution?: boolean;
+}
+
 /** onClose null leaves out the × button. */
-export function renderPanelBody(state: PanelState, onClose: (() => void) | null, actions: PanelActions = {}): HTMLElement {
+export function renderPanelBody(state: PanelState, onClose: (() => void) | null, actions: PanelActions = {}, options: BodyOptions = {}): HTMLElement {
   let close: HTMLElement | null = null;
   if (onClose) {
     close = h("button", { className: "close", text: "×" });
@@ -287,13 +346,21 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
   const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), h("div", { className: "actions" }, pin, close)));
   // Prerequisite lists go in a column of their own on the right.
-  const main = h("div", { className: "main" });
+  // Course cards (instructor lists) use columns: Average GPA and the instructors
+  // stacked on the left, so the gap between them does not depend on whether a
+  // tall Course Outcome Index sits beside them; the index and chart in the middle.
+  const columns = !!options.distribution || !!state.lecturers;
+  const main = h("div", { className: columns ? "col" : "main" });
+  const middle = columns ? h("div", { className: "col" }) : null;
   const side = h("div", { className: "side" });
   if (state.instructorNote) main.append(status(state.instructorNote));
 
   if (state.gpa) main.append(section("Average GPA", renderGpa(state.gpa, actions)));
+  if (options.distribution && state.gpa?.status === "ok" && state.gpa.data.distribution?.length) {
+    (middle ?? main).append(section("Grade Distribution", renderDistribution(state.gpa.data.distribution, state.gpa.data.gradeCount), "full"));
+  }
   if (state.gpa?.status === "ok" && state.gpa.data.coi) {
-    main.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+    (middle ?? main).append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
   }
   if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
     const { course: id, prereqs, prereqFor } = state.gpa.data;
@@ -319,7 +386,7 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
       status(state.section ? "No instructor listed for this section." : "Open the course and hover a section to see its instructor."),
     );
   }
-  root.append(h("div", { className: "columns" }, main, side.childElementCount ? side : null));
+  root.append(h("div", { className: "columns" }, main, middle?.childElementCount ? middle : null, side.childElementCount ? side : null));
   return root;
 }
 
@@ -363,6 +430,8 @@ export interface PanelOptions {
   look?: "outlined" | "soft" | "section";
   /** Gap in px between the row's sides and the card. Default 8. */
   inset?: number;
+  /** Show the grade distribution chart (course pages). */
+  distribution?: boolean;
 }
 
 /**
@@ -465,7 +534,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
 
   function draw(next: PanelState, enter: boolean) {
     state = next;
-    const el = renderPanelBody(next, options.closable === false ? null : hide, actions);
+    const el = renderPanelBody(next, options.closable === false ? null : hide, actions, { distribution: options.distribution });
     if (enter) el.classList.add("enter");
     if (body) body.replaceWith(el);
     else shadow.append(el);

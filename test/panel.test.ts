@@ -133,6 +133,8 @@ describe("renderPanelBody", () => {
     expect(el.textContent).toContain("3.42");
     expect(el.textContent).toContain("3,422");
     expect(el.textContent).not.toContain("Course Outcome Index");
+    const a = [...el.querySelectorAll("a")].find((x) => x.textContent === "DawgPath");
+    expect(a?.getAttribute("href")).toBe("https://dawgpath.uw.edu/course?id=CSE%20143&campus=seattle");
   });
 
   it("renders the COI with its department average and meaning", () => {
@@ -156,6 +158,45 @@ describe("renderPanelBody", () => {
     expect(el.textContent).toContain("Fewer students earned credit than predicted.");
     expect(el.querySelector<HTMLElement>(".coi-dot")?.style.left).toBe("40%");
     expect(el.querySelector<HTMLElement>(".coi-avg")?.style.left).toBe("49%");
+  });
+
+  it("puts the grade distribution above the COI on course pages only", () => {
+    const distribution = Array.from({ length: 41 }, (_, i) => ({ grade: i / 10, count: i === 40 ? 240 : i === 37 ? 1 : 0 }));
+    const state = {
+      ...base,
+      instructor: null,
+      rawInstructor: null,
+      gpa: {
+        status: "ok" as const,
+        data: {
+          course: "CSE 421",
+          title: null,
+          averageGpa: 3.5,
+          gradeCount: 1866,
+          distribution,
+          instructorAverageGpa: null,
+          coi: { course: 0.2, departmentAverage: -0.1, department: "CSE" },
+          url: "u",
+        },
+      },
+    };
+    const el = renderPanelBody(state, null, {}, { distribution: true });
+    const cols = [...el.querySelectorAll(".columns > .col")].map((c) => [...c.querySelectorAll("h3")].map((x) => x.textContent));
+    expect(cols).toEqual([["Average GPA"], ["Grade Distribution", "Course Outcome Index"]]);
+    expect(el.querySelectorAll("svg .bar")).toHaveLength(2);
+    expect(el.querySelector("svg .bar title")?.textContent).toBe("3.7: 1 student");
+    expect(el.textContent).toContain("1,866 grades");
+    expect(renderPanelBody(state, null).querySelector("svg")).toBeNull();
+  });
+
+  it("keeps the instructors under Average GPA in course cards, with or without a COI", () => {
+    const data = { course: "CSE 331", title: null, averageGpa: 3.4, gradeCount: 10, instructorAverageGpa: null, url: "u" };
+    const lecturers = { status: "ok" as const, data: { term: "Winter 2027", rows: [], unstaffedSections: [] } };
+    for (const coi of [null, { course: -1, departmentAverage: -0.1, department: "CSE" }]) {
+      const el = renderPanelBody({ ...base, instructor: null, rawInstructor: null, lecturers, gpa: { status: "ok", data: { ...data, coi } } }, null);
+      const left = el.querySelector(".columns > .col");
+      expect([...left!.querySelectorAll("h3")].map((x) => x.textContent)).toEqual(["Average GPA", "Instructors · Winter 2027"]);
+    }
   });
 
   it("links to DawgPath when signed out", () => {

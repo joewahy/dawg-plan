@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/dawgpath-cse331.json";
-import { averageGpa, lookupGpa, parseCoi, parsePrereqs, type PrereqGraph } from "../src/background/gpa";
+import { averageGpa, gradeDistribution, lookupGpa, parseCoi, parsePrereqs, type PrereqGraph } from "../src/background/gpa";
 
 // Shape of DawgPath's prereq_graph, after uw-it-aca/pathways' test data: CSE 344
 // requires CSE 311 (two prerequisite groups) and is required by CSE 444.
@@ -40,6 +40,27 @@ describe("averageGpa", () => {
 
   it("skips malformed buckets", () => {
     expect(averageGpa([{ count: 2, gpa: "x" }, { count: 1, gpa: "30" }])).toEqual({ average: 3, count: 1 });
+  });
+});
+
+describe("gradeDistribution", () => {
+  it("fills all 41 grades from 0.0 to 4.0, zeros included", () => {
+    const d = gradeDistribution([{ count: 5, gpa: "0" }, { count: 7, gpa: "37" }, { count: 2, gpa: "40" }]);
+    expect(d).toHaveLength(41);
+    expect(d[0]).toEqual({ grade: 0, count: 5 });
+    expect(d[37]).toEqual({ grade: 3.7, count: 7 });
+    expect(d[40]).toEqual({ grade: 4, count: 2 });
+    expect(d[20]!.count).toBe(0);
+  });
+
+  it("skips malformed and out-of-range buckets", () => {
+    const d = gradeDistribution([{ count: 3, gpa: "x" }, { count: 3, gpa: "41" }, { count: -1, gpa: "30" }]);
+    expect(d.reduce((n, b) => n + b.count, 0)).toBe(0);
+  });
+
+  it("matches the average's grade count on a real response", () => {
+    const d = gradeDistribution(fixture.gpa_distro);
+    expect(d.reduce((n, b) => n + b.count, 0)).toBe(averageGpa(fixture.gpa_distro)!.count);
   });
 });
 
@@ -98,6 +119,11 @@ describe("lookupGpa", () => {
         coi: { course: -1, departmentAverage: -0.1, department: "CSE" },
       },
     });
+  });
+
+  it("includes the grade distribution", async () => {
+    const result = await lookupGpa("CSE 331", jsonFetch(fixture));
+    expect(result.status === "ok" && result.data.distribution).toHaveLength(41);
   });
 
   it("requests the encoded course with cookies and no redirect following", async () => {

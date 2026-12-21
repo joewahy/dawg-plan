@@ -33,7 +33,7 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
     }
     case "gpa": {
       const course = normalizeCourse(msg.course);
-      return cache.wrap(`gpa:v3:${course}`, () => lookupGpa(course, dawgPathFetch), ttlFor);
+      return cache.wrap(`gpa:v4:${course}`, () => lookupGpa(course, dawgPathFetch), ttlFor);
     }
     case "sections": {
       const course = normalizeCourse(msg.course);
