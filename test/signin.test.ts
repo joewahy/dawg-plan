@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/dawgpath-cse331.json";
-import { ensureSignedIn, SILENT_MS, TIMEOUT_MS, type SignInDeps } from "../src/background/signin";
+import { ensureSignedIn, TIMEOUT_MS, type SignInDeps } from "../src/background/signin";
 
 const signedOut = () => ({ ok: false, status: 0, type: "opaqueredirect", headers: new Headers() }) as Response;
 const signedIn = () =>
@@ -48,26 +48,22 @@ describe("ensureSignedIn", () => {
     expect(tabs.create).not.toHaveBeenCalled();
   });
 
-  it("signs in silently in a background tab next to MyPlan, then closes it", async () => {
+  it("opens the sign-in tab next to MyPlan and switches to it at once", async () => {
     const { deps, tabs } = setup(3);
     expect(await ensureSignedIn("CSE 331", opener, deps)).toBe("ok");
     expect(tabs.create).toHaveBeenCalledWith({
       url: "https://dawgpath.uw.edu/saml/login?next=/",
-      active: false,
+      active: true,
       windowId: 1,
       index: 3,
       openerTabId: 7,
     });
-    expect(tabs.update).not.toHaveBeenCalled();
-    expect(tabs.remove).toHaveBeenCalledWith(99);
   });
 
-  it("shows the tab when UW asks for a password, then returns to MyPlan", async () => {
-    const polls = SILENT_MS / 1000;
-    const { deps, tabs } = setup(polls + 3);
-    expect(await ensureSignedIn("CSE 331", opener, deps)).toBe("ok");
-    expect(tabs.update).toHaveBeenNthCalledWith(1, 99, { active: true });
-    expect(tabs.update).toHaveBeenNthCalledWith(2, 7, { active: true });
+  it("closes the tab and returns to MyPlan once signed in", async () => {
+    const { deps, tabs } = setup(3);
+    await ensureSignedIn("CSE 331", opener, deps);
+    expect(tabs.update).toHaveBeenCalledWith(7, { active: true });
     expect(tabs.remove).toHaveBeenCalledWith(99);
   });
 

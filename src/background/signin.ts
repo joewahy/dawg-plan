@@ -1,8 +1,6 @@
 import { lookupGpa } from "./gpa";
 
 const LOGIN_URL = "https://dawgpath.uw.edu/saml/login?next=/";
-/** How long UW SSO gets to finish in the background before we show the tab. */
-export const SILENT_MS = 6000;
 export const TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_MS = 1000;
 
@@ -36,11 +34,10 @@ async function tabExists(tabs: Tabs, id: number): Promise<boolean> {
 }
 
 /**
- * Opens DawgPath's SAML login in a background tab next to the opener. UW SSO
- * usually completes on its own because the student is already signed in to
- * MyPlan; if it hasn't after SILENT_MS, the tab is brought forward so they can
- * sign in. The tab is closed and the opener refocused once DawgPath answers.
- * course is only used to probe the API.
+ * Opens DawgPath's SAML login in a tab next to the opener and switches to it
+ * at once, so the student can sign in if UW asks. When UW SSO completes on its
+ * own the tab only flashes by. The tab is closed and the opener refocused once
+ * DawgPath answers. course is only used to probe the API.
  */
 async function run(course: string, opener: chrome.tabs.Tab | undefined, deps: SignInDeps): Promise<SignInOutcome> {
   const { fetchFn, tabs } = deps;
@@ -51,26 +48,21 @@ async function run(course: string, opener: chrome.tabs.Tab | undefined, deps: Si
 
   const tab = await tabs.create({
     url: LOGIN_URL,
-    active: false,
+    active: true,
     windowId: opener?.windowId,
     index: opener ? opener.index + 1 : undefined,
     openerTabId: opener?.id,
   });
   const tabId = tab.id!;
   const start = now();
-  let shown = false;
 
   try {
     while (now() - start < TIMEOUT_MS) {
       await sleep(POLL_MS);
       if (!(await tabExists(tabs, tabId))) return "cancelled";
       if (await isSignedIn(course, fetchFn)) {
-        if (shown && opener?.id != null) await tabs.update(opener.id, { active: true }).catch(() => undefined);
+        if (opener?.id != null) await tabs.update(opener.id, { active: true }).catch(() => undefined);
         return "ok";
-      }
-      if (!shown && now() - start >= SILENT_MS) {
-        await tabs.update(tabId, { active: true });
-        shown = true;
       }
     }
     return "timeout";

@@ -58,13 +58,37 @@ describe("loadCard", () => {
     expect(onUpdate).not.toHaveBeenCalled();
   });
 
+  const signInNeeded = { status: "unavailable", reason: "Sign in", signIn: true };
+
   it("signs in and reports success", async () => {
-    stubChrome((msg) => (msg.type === "dawgpath-signin" ? gpaOk : { status: "unavailable", reason: "Sign in", signIn: true }));
+    stubChrome((msg) => (msg.type === "dawgpath-signin" && !msg.auto ? gpaOk : signInNeeded));
     const card = loadCard({ course: "MATH 124", section: "A", instructor: null, row }, () => {});
+    await flush();
     await flush();
     expect(needsSignIn(card.state)).toBe(true);
     expect(await card.signIn()).toBe(true);
     expect(card.state.gpa?.status).toBe("ok");
+  });
+
+  it("signs in on its own the first time DawgPath asks, once per card", async () => {
+    const { sendMessage } = stubChrome((msg) => (msg.type === "dawgpath-signin" ? gpaOk : signInNeeded));
+    const card = loadCard({ course: "MATH 124", section: "A", instructor: null, row }, () => {});
+    await flush();
+    await flush();
+    expect(sendMessage).toHaveBeenCalledWith({ type: "dawgpath-signin", course: "MATH 124", auto: true });
+    expect(card.state.gpa?.status).toBe("ok");
+  });
+
+  it("falls back to the Sign in button when the automatic attempt is abandoned", async () => {
+    const { sendMessage } = stubChrome(() => signInNeeded);
+    const card = loadCard({ course: "MATH 124", section: "A", instructor: null, row }, () => {});
+    await flush();
+    await flush();
+    card.refreshGpa();
+    await flush();
+    await flush();
+    expect(needsSignIn(card.state)).toBe(true);
+    expect(sendMessage.mock.calls.filter(([m]) => m.type === "dawgpath-signin")).toHaveLength(1);
   });
 
   it("tells search-results rows from section rows", () => {

@@ -62,7 +62,8 @@ export type Request =
   | { type: "rmp"; instructor: string }
   | { type: "gpa"; course: string }
   | { type: "sections"; course: string }
-  | { type: "dawgpath-signin"; course: string };
+  /** auto: started by the page without a click; backs off for a while if the student abandons it. */
+  | { type: "dawgpath-signin"; course: string; auto?: boolean };
 
 export interface ResponseFor {
   rmp: SourceResult<RmpRating>;

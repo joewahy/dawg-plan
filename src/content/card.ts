@@ -52,10 +52,32 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
     onUpdate(state);
   };
 
+  /** One automatic sign-in per card: the first "Sign in" answer starts it without a click. */
+  let autoTried = false;
+
+  const signIn = async (auto: boolean): Promise<boolean> => {
+    if (!ctx.course) return false;
+    update({ gpa: { status: "signing-in" } });
+    try {
+      const gpa = await sendRequest({ type: "dawgpath-signin", course: ctx.course, auto });
+      update({ gpa });
+      return gpa.status === "ok";
+    } catch (err) {
+      update({ gpa: { status: "error", message: errorMessage(err) } });
+      return false;
+    }
+  };
+
   const loadGpa = () => {
     if (!ctx.course) return;
     sendRequest({ type: "gpa", course: ctx.course }).then(
-      (gpa) => update({ gpa }),
+      (gpa) => {
+        update({ gpa });
+        if (!autoTried && !cancelled && gpa.status === "unavailable" && gpa.signIn) {
+          autoTried = true;
+          void signIn(true);
+        }
+      },
       (err) => update({ gpa: { status: "error", message: errorMessage(err) } }),
     );
   };
@@ -106,18 +128,7 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
     get state() {
       return state;
     },
-    async signIn() {
-      if (!ctx.course) return false;
-      update({ gpa: { status: "signing-in" } });
-      try {
-        const gpa = await sendRequest({ type: "dawgpath-signin", course: ctx.course });
-        update({ gpa });
-        return gpa.status === "ok";
-      } catch (err) {
-        update({ gpa: { status: "error", message: errorMessage(err) } });
-        return false;
-      }
-    },
+    signIn: () => signIn(false),
     refreshGpa() {
       update({ gpa: { status: "loading" } });
       loadGpa();
