@@ -1,7 +1,8 @@
 import type { CoiInfo, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
-import { placeCard, type AnchorRect } from "./position";
+import { cardBox, reducedMotion, RowSpace, scrollContainerOf } from "./inline";
+import { scheduleLayout, track, untrack, type Placeable } from "./layout";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
 
@@ -66,8 +67,6 @@ function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[
 }
 
 const DAWGPATH_URL = "https://dawgpath.uw.edu/";
-const CARD_WIDTH = 300;
-const CARD_MIN_WIDTH = 220;
 
 export function rmpSearchUrl(name: string): string {
   return `https://www.ratemyprofessors.com/search/professors/1530?q=${encodeURIComponent(name)}`;
@@ -219,7 +218,7 @@ function renderLecturers(lecturers: Loadable<LecturerList>): HTMLElement {
       return status(`Couldn't load instructors: ${lecturers.message}`, "error");
     case "ok": {
       const { rows, unstaffedSections } = lecturers.data;
-      const body = h("div", {});
+      const body = h("div", { className: "lecturers" });
       if (!rows.length) body.append(status("No instructors listed yet."));
       for (const row of rows.slice(0, MAX_LECTURERS)) {
         const label = row.sections.length > 1 ? "Lectures" : "Lecture";
@@ -239,8 +238,8 @@ function renderLecturers(lecturers: Loadable<LecturerList>): HTMLElement {
   }
 }
 
-function section(title: string, body: HTMLElement): HTMLElement {
-  return h("section", {}, h("h3", { text: title }), body);
+function section(title: string, body: HTMLElement, className?: string): HTMLElement {
+  return h("section", { className }, h("h3", { text: title }), body);
 }
 
 export function renderPanelBody(state: PanelState, onClose: () => void, actions: PanelActions = {}): HTMLElement {
@@ -259,7 +258,7 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
   }
   if (state.lecturers) {
     const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
-    root.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers)));
+    root.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers), "full"));
   }
   if (state.instructor) {
     if (state.rmp) root.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
@@ -277,67 +276,107 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
   return root;
 }
 
-export function createPanel(onHide: () => void = () => {}, actions: PanelActions = {}) {
+const LEAVE_MS = 140;
+/** Space above (4) and below (8) the card inside the opened row. */
+const SPACE_PADDING = 12;
+
+export interface Panel {
+  /** Renders the state; given a row, opens space under it and animates the card in. */
+  render(state: PanelState, row?: Element): void;
+  /** Animates the card out and calls onHide. */
+  hide(): void;
+  /** Removes the card at once, without calling onHide. */
+  destroy(): void;
+  contains(el: Node): boolean;
+  isOpen(): boolean;
+}
+
+export function createPanel(onHide: () => void = () => {}, actions: PanelActions = {}): Panel {
   const host = document.createElement("div");
-  host.id = "dawg-plan-panel";
+  host.setAttribute("data-dawg-plan-panel", "");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = css;
   shadow.append(style);
+  const rowSpace = new RowSpace();
   let body: HTMLElement | null = null;
-  let anchor: (() => AnchorRect | null) | null = null;
-  let frame = 0;
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function position() {
-    if (!anchor || !host.isConnected) return;
-    const a = anchor();
-    if (!a || a.bottom < 0 || a.top > document.documentElement.clientHeight) {
-      hide();
-      return;
-    }
-    const heightFor = (w: number) => {
-      host.style.width = `${w}px`;
-      return host.getBoundingClientRect().height;
-    };
-    const viewport = { width: document.documentElement.clientWidth, height: document.documentElement.clientHeight };
-    const { left, top, width } = placeCard(a, { preferredWidth: CARD_WIDTH, minWidth: CARD_MIN_WIDTH, heightFor }, viewport);
-    host.style.width = `${width}px`;
-    host.style.left = `${left}px`;
-    host.style.top = `${top}px`;
+  const isOpen = () => host.isConnected && !host.classList.contains("leaving");
+
+  const placeable: Placeable = {
+    measure() {
+      const row = rowSpace.row;
+      if (!row || !isOpen()) return null;
+      if (!row.isConnected) return () => destroy();
+      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY });
+      const height = host.getBoundingClientRect().height;
+      return () => {
+        host.style.left = `${box.left}px`;
+        host.style.top = `${box.top}px`;
+        host.style.width = `${box.width}px`;
+        rowSpace.set(height + SPACE_PADDING, true);
+      };
+    },
+  };
+
+  // Places this card right away in two passes (the first sets its width, the
+  // second measures its height at that width); the shared layout then
+  // re-places the cards whose rows moved.
+  function placeNow() {
+    placeable.measure()?.();
+    placeable.measure()?.();
+    scheduleLayout();
   }
 
-  function schedulePosition() {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(position);
+  // Swaps the opened row. When the previous row was above the new one, its
+  // space collapsing would pull the new row up under the cursor, so scroll by
+  // the same amount to keep the new row where it was.
+  function moveTo(row: Element) {
+    const before = row.getBoundingClientRect().top;
+    rowSpace.close(false);
+    const shift = row.getBoundingClientRect().top - before;
+    if (shift) scrollContainerOf(row).scrollBy({ top: shift, behavior: "instant" });
+    rowSpace.open(row);
   }
 
   function hide() {
-    if (!host.isConnected) return;
-    host.remove();
-    anchor = null;
-    window.removeEventListener("scroll", schedulePosition, true);
-    window.removeEventListener("resize", schedulePosition);
+    if (!isOpen()) return;
+    rowSpace.close(true);
+    untrack(placeable);
+    host.classList.add("leaving");
+    leaveTimer = setTimeout(() => host.remove(), reducedMotion() ? 0 : LEAVE_MS);
+    scheduleLayout();
     onHide();
   }
 
+  function destroy() {
+    clearTimeout(leaveTimer);
+    rowSpace.close(false);
+    untrack(placeable);
+    host.remove();
+    scheduleLayout();
+  }
+
   return {
-    /** Renders the state; when getAnchor is given, the card follows that rect. */
-    render(state: PanelState, getAnchor?: () => AnchorRect | null) {
+    render(state, row) {
       const next = renderPanelBody(state, hide, actions);
+      if (row) {
+        next.classList.add("enter");
+        clearTimeout(leaveTimer);
+        host.classList.remove("leaving");
+        moveTo(row);
+        track(placeable);
+      }
       if (body) body.replaceWith(next);
       else shadow.append(next);
       body = next;
-      if (getAnchor) anchor = getAnchor;
-      if (!host.isConnected) {
-        document.body.append(host);
-        // Capture catches scrolling inside MyPlan's own scroll containers too.
-        window.addEventListener("scroll", schedulePosition, { capture: true, passive: true });
-        window.addEventListener("resize", schedulePosition, { passive: true });
-      }
-      position();
+      if (!host.isConnected) document.body.append(host);
+      placeNow();
     },
     hide,
-    contains: (el: Node) => host.contains(el),
-    isOpen: () => host.isConnected,
+    destroy,
+    contains: (el) => host.contains(el),
+    isOpen,
   };
 }

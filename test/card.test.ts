@@ -1,0 +1,75 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isCourseRow, loadCard, needsSignIn } from "../src/content/card";
+import type { PanelState } from "../src/content/panel";
+import type { Request } from "../src/shared/messages";
+import { flush, stubChrome } from "./chrome-stub";
+
+const rating = (lastName: string) => ({
+  status: "ok",
+  data: { firstName: "X", lastName, department: "Math", avgRating: 4, avgDifficulty: 3, wouldTakeAgainPercent: 80, numRatings: 10, url: "u" },
+});
+const gpaOk = { status: "ok", data: { course: "MATH 124", title: null, averageGpa: 3.1, gradeCount: 10, instructorAverageGpa: null, coi: null, url: "u" } };
+
+function respond(msg: Request) {
+  if (msg.type === "gpa") return gpaOk;
+  if (msg.type === "sections")
+    return { status: "ok", data: { term: "Winter 2027", instructors: [{ name: "Charles Anthony Camacho", sections: ["A", "B"] }, { name: "Jonah K Ostroff", sections: ["C"] }], unstaffedSections: [] } };
+  if (msg.type === "rmp") return rating(msg.instructor.split(" ").at(-1)!);
+  return { status: "error", message: "unexpected" };
+}
+
+const row = document.createElement("tr");
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("loadCard", () => {
+  it("loads GPA, lecturers and each lecturer's rating for a search-results row", async () => {
+    stubChrome(respond);
+    const updates: PanelState[] = [];
+    const card = loadCard({ course: "MATH 124", instructor: null, row }, (s) => updates.push(s));
+    expect(card.state.lecturers).toEqual({ status: "loading" });
+    await flush();
+    await flush();
+    const lecturers = card.state.lecturers;
+    expect(card.state.gpa?.status).toBe("ok");
+    expect(lecturers?.status).toBe("ok");
+    if (lecturers?.status !== "ok") return;
+    expect(lecturers.data.rows.map((r) => [r.display, r.rmp?.status])).toEqual([
+      ["Charles Camacho", "ok"],
+      ["Jonah Ostroff", "ok"],
+    ]);
+    expect(updates.length).toBeGreaterThan(2);
+  });
+
+  it("loads the instructor's rating for a section row, without lecturers", async () => {
+    const { sendMessage } = stubChrome(respond);
+    const card = loadCard({ course: "MATH 124", section: "A", instructor: "Charles Anthony Camacho", row }, () => {});
+    await flush();
+    expect(card.state.rmp?.status).toBe("ok");
+    expect(card.state.lecturers).toBeNull();
+    expect(sendMessage.mock.calls.map(([m]) => m.type).sort()).toEqual(["gpa", "rmp"]);
+  });
+
+  it("stops updating after cancel", async () => {
+    stubChrome(respond);
+    const onUpdate = vi.fn();
+    loadCard({ course: "MATH 124", instructor: null, row }, onUpdate).cancel();
+    await flush();
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it("signs in and reports success", async () => {
+    stubChrome((msg) => (msg.type === "dawgpath-signin" ? gpaOk : { status: "unavailable", reason: "Sign in", signIn: true }));
+    const card = loadCard({ course: "MATH 124", section: "A", instructor: null, row }, () => {});
+    await flush();
+    expect(needsSignIn(card.state)).toBe(true);
+    expect(await card.signIn()).toBe(true);
+    expect(card.state.gpa?.status).toBe("ok");
+  });
+
+  it("tells search-results rows from section rows", () => {
+    expect(isCourseRow({ course: "MATH 124", instructor: null, row })).toBe(true);
+    expect(isCourseRow({ course: "MATH 124", section: "AA", instructor: null, row })).toBe(false);
+    expect(isCourseRow({ course: null, instructor: "A B", row })).toBe(false);
+  });
+});

@@ -18,6 +18,10 @@ export default defineManifest({
       run_at: "document_idle",
     },
   ],
+  action: {
+    default_title: "Dawg Plan",
+    default_popup: "src/popup/index.html",
+  },
   permissions: ["storage"],
   host_permissions: [
     "https://www.ratemyprofessors.com/graphql",

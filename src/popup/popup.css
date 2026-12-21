@@ -1,0 +1,67 @@
+body {
+  width: 280px;
+  margin: 0;
+  padding: 14px 16px 12px;
+  color: #1f1a24;
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #4b2e83;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b6475;
+}
+
+.option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border: 1px solid #ddd6e8;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.option:has(input:checked) {
+  border-color: #4b2e83;
+  background: #f6f2fb;
+}
+
+.option input {
+  margin: 2px 0 0;
+  accent-color: #4b2e83;
+}
+
+.option span {
+  display: flex;
+  flex-direction: column;
+}
+
+small {
+  color: #6b6475;
+  font-size: 12px;
+}
+
+.note {
+  min-height: 1em;
+  margin: 6px 0 0;
+  color: #6b6475;
+  font-size: 12px;
+}

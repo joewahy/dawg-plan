@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dawg Plan</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <h1>Dawg Plan</h1>
+    <fieldset>
+      <legend>Show course info</legend>
+      <label class="option">
+        <input type="radio" name="mode" value="hover" />
+        <span>
+          <strong>On hover</strong>
+          <small>Opens under a course when you point at it.</small>
+        </span>
+      </label>
+      <label class="option">
+        <input type="radio" name="mode" value="always" />
+        <span>
+          <strong>Always</strong>
+          <small>Every course in your search results shows its info. Cards load as you scroll.</small>
+        </span>
+      </label>
+    </fieldset>
+    <p class="note" id="status" role="status"></p>
+    <script type="module" src="./popup.ts"></script>
+  </body>
+</html>
