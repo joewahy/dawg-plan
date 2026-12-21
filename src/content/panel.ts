@@ -1,7 +1,7 @@
 import type { CoiInfo, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
-import { cardBox, reducedMotion, RowSpace, scrollContainerOf } from "./inline";
+import { cardBox, reducedMotion, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
@@ -291,9 +291,26 @@ export interface Panel {
   isOpen(): boolean;
 }
 
-export function createPanel(onHide: () => void = () => {}, actions: PanelActions = {}): Panel {
+export interface PanelOptions {
+  /** Smoothly scroll the window down when the card would end below it (hover mode). */
+  scrollToFit?: boolean;
+  /**
+   * Float over the rows below instead of opening space for the card in the
+   * list (hover mode). Inline is the default, used by Always mode.
+   */
+  floating?: boolean;
+}
+
+/**
+ * Height assumed for a card still loading, by kind, so the window scrolls once
+ * for its full size. Raised to the tallest card actually seen.
+ */
+const expectedHeight = { course: 250, section: 150 };
+
+export function createPanel(onHide: () => void = () => {}, actions: PanelActions = {}, options: PanelOptions = {}): Panel {
   const host = document.createElement("div");
   host.setAttribute("data-dawg-plan-panel", "");
+  if (options.floating) host.classList.add("floating");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = css;
@@ -301,6 +318,8 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   const rowSpace = new RowSpace();
   let body: HTMLElement | null = null;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+  let kind: keyof typeof expectedHeight = "section";
+  let fittedHeight = 0;
 
   const isOpen = () => host.isConnected && !host.classList.contains("leaving");
 
@@ -315,7 +334,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
         host.style.left = `${box.left}px`;
         host.style.top = `${box.top}px`;
         host.style.width = `${box.width}px`;
-        rowSpace.set(height + SPACE_PADDING, true);
+        if (!options.floating) rowSpace.set(height + SPACE_PADDING, true);
       };
     },
   };
@@ -340,6 +359,20 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     rowSpace.open(row);
   }
 
+  // Scrolls so the whole card is in view, once for the size a loaded card
+  // usually reaches, then again only if it grows past that.
+  function fitInWindow() {
+    const row = rowSpace.row;
+    if (!options.scrollToFit || !row || !isOpen()) return;
+    const height = Math.max(host.getBoundingClientRect().height, expectedHeight[kind]);
+    expectedHeight[kind] = height;
+    if (height <= fittedHeight) return;
+    fittedHeight = height;
+    const rect = row.getBoundingClientRect();
+    const cardBottom = rect.top + rowSpace.baseHeight + 4 + height;
+    smoothScrollBy(scrollContainerOf(row), scrollToFit(cardBottom, rect.top, document.documentElement.clientHeight));
+  }
+
   function hide() {
     if (!isOpen()) return;
     rowSpace.close(true);
@@ -361,18 +394,21 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   return {
     render(state, row) {
       const next = renderPanelBody(state, hide, actions);
+      kind = state.lecturers ? "course" : "section";
       if (row) {
         next.classList.add("enter");
         clearTimeout(leaveTimer);
         host.classList.remove("leaving");
         moveTo(row);
         track(placeable);
+        fittedHeight = 0;
       }
       if (body) body.replaceWith(next);
       else shadow.append(next);
       body = next;
       if (!host.isConnected) document.body.append(host);
       placeNow();
+      fitInWindow();
     },
     hide,
     destroy,

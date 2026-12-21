@@ -47,6 +47,20 @@ describe("startAlways", () => {
     mode.stop();
   });
 
+  it("stops quietly once the extension is reloaded under it", async () => {
+    const { sendMessage } = stubChrome(() => ({ status: "no-match" }));
+    document.body.innerHTML = list;
+    const mode = startAlways();
+    expect(panels().length).toBe(2);
+    sendMessage.mockClear();
+    (chrome.runtime as { id?: string }).id = undefined;
+    document.querySelector("tbody")!.insertAdjacentHTML("beforeend", `<tr id="r3"><td>MATH 126</td><td>Calculus III</td></tr>`);
+    await new Promise((r) => setTimeout(r, 250));
+    expect(panels().length).toBe(0);
+    expect(sendMessage).not.toHaveBeenCalled();
+    mode.stop();
+  });
+
   it("drops cards whose rows disappear", async () => {
     document.body.innerHTML = list;
     const mode = startAlways();

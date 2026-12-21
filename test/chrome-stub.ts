@@ -7,7 +7,7 @@ export function stubChrome(respond: (msg: Request) => unknown) {
   const store: Record<string, unknown> = {};
   const listeners: ((changes: Record<string, { newValue: unknown }>, area: string) => void)[] = [];
   vi.stubGlobal("chrome", {
-    runtime: { sendMessage },
+    runtime: { id: "test-extension", sendMessage },
     storage: {
       sync: {
         get: vi.fn(async (key: string) => (key in store ? { [key]: store[key] } : {})),

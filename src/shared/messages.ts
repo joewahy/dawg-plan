@@ -54,6 +54,13 @@ export interface ResponseFor {
   "dawgpath-signin": SourceResult<GpaInfo>;
 }
 
+/**
+ * False once the extension was reloaded or removed under this content script.
+ * Chrome leaves the old script running on open tabs, but every chrome.* call
+ * then throws "Extension context invalidated".
+ */
+export const extensionAlive = () => !!globalThis.chrome?.runtime?.id;
+
 export function sendRequest<R extends Request>(req: R): Promise<ResponseFor[R["type"]]> {
   return chrome.runtime.sendMessage(req);
 }

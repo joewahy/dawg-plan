@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { cardBox, OPEN_MS, RowSpace, spaceTargets } from "../src/content/inline";
+import { cardBox, OPEN_MS, RowSpace, SCROLL_MS, scrollToFit, smoothScrollBy, spaceTargets } from "../src/content/inline";
 
 function table() {
   document.body.innerHTML = `<table>
@@ -75,5 +75,37 @@ describe("RowSpace", () => {
 describe("cardBox", () => {
   it("sits below the row's original height, inset from its sides", () => {
     expect(cardBox({ left: 100, top: 200, width: 800 }, 40, { x: 0, y: 500 })).toEqual({ left: 108, top: 744, width: 784 });
+  });
+});
+
+describe("scrollToFit", () => {
+  it("doesn't scroll when the card fits", () => {
+    expect(scrollToFit(700, 400, 800)).toBe(0);
+  });
+
+  it("scrolls just enough to show the card's bottom", () => {
+    expect(scrollToFit(900, 600, 800)).toBe(108);
+  });
+
+  it("never pushes the hovered row above the top of the window", () => {
+    expect(scrollToFit(1400, 300, 800)).toBe(292);
+  });
+});
+
+describe("smoothScrollBy", () => {
+  it("reaches the target even when the page sets scroll-behavior: smooth", () => {
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    const el = document.createElement("div");
+    let top = 100;
+    Object.defineProperty(el, "scrollTop", { get: () => top });
+    // Mimics CSS smooth scrolling: anything but an instant jump only gets partway.
+    el.scrollTo = ((opts: ScrollToOptions) => {
+      const target = opts.top ?? top;
+      top = opts.behavior === "instant" ? target : top + (target - top) / 4;
+    }) as Element["scrollTo"];
+    smoothScrollBy(el, 200);
+    vi.advanceTimersByTime(SCROLL_MS + 50);
+    expect(top).toBe(300);
+    vi.useRealTimers();
   });
 });

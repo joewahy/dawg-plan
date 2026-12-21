@@ -1,9 +1,10 @@
+import { extensionAlive } from "../shared/messages";
 import { loadCard, type Card } from "./card";
 import { contextFor, type CourseContext } from "./myplan";
 import { createPanel } from "./panel";
 
 const SHOW_DELAY = 300;
-const HIDE_DELAY = 400;
+const HIDE_DELAY = 150;
 
 /**
  * Opens one card under the row the pointer rests on. skip(row) lets Always
@@ -27,6 +28,7 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
       pointerMoved = false;
     },
     { onSignIn: () => void card?.signIn() },
+    { scrollToFit: true, floating: true },
   );
 
   function show(ctx: CourseContext) {
@@ -49,6 +51,8 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
     showTimer = window.setTimeout(() => {
       // Rows move under a still cursor while scrolling; don't open cards for them.
       if (Date.now() - lastScroll < SHOW_DELAY) return trigger(target, SHOW_DELAY);
+      // Orphaned by an extension reload: the reloaded tab gets the new script.
+      if (!extensionAlive()) return stop();
       try {
         const ctx = contextFor(target);
         if (ctx && !skip(ctx.row)) show(ctx);
@@ -104,11 +108,12 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
   window.addEventListener("scroll", () => (lastScroll = Date.now()), { ...opts, capture: true });
   document.addEventListener("keydown", (e) => e.key === "Escape" && panel.hide(), { signal: listeners.signal });
 
-  return () => {
+  function stop() {
     listeners.abort();
     clearTimeout(showTimer);
     clearTimeout(hideTimer);
     card?.cancel();
     panel.destroy();
-  };
+  }
+  return stop;
 }
