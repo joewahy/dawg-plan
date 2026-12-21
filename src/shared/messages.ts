@@ -1,7 +1,7 @@
 export type SourceResult<T> =
   | { status: "ok"; data: T }
   | { status: "no-match" }
-  | { status: "unavailable"; reason: string }
+  | { status: "unavailable"; reason: string; signIn?: boolean }
   | { status: "error"; message: string };
 
 export interface RmpRating {
@@ -15,22 +15,33 @@ export interface RmpRating {
   url: string;
 }
 
+/** DawgPath's Course Outcome Index, on a -5..5 scale. Negative: fewer students earned credit than predicted. */
+export interface CoiInfo {
+  course: number;
+  /** Average across the department's courses (DawgPath's curric_coi). */
+  departmentAverage: number | null;
+  department: string | null;
+}
+
 export interface GpaInfo {
   course: string;
   title: string | null;
   averageGpa: number;
   gradeCount: number;
   instructorAverageGpa: number | null;
+  coi: CoiInfo | null;
   url: string;
 }
 
 export type Request =
   | { type: "rmp"; instructor: string }
-  | { type: "gpa"; course: string };
+  | { type: "gpa"; course: string }
+  | { type: "dawgpath-signin"; course: string };
 
 export interface ResponseFor {
   rmp: SourceResult<RmpRating>;
   gpa: SourceResult<GpaInfo>;
+  "dawgpath-signin": SourceResult<GpaInfo>;
 }
 
 export function sendRequest<R extends Request>(req: R): Promise<ResponseFor[R["type"]]> {

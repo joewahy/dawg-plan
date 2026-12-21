@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/dawgpath-cse331.json";
-import { averageGpa, lookupGpa } from "../src/background/gpa";
+import { averageGpa, lookupGpa, parseCoi } from "../src/background/gpa";
 
 function jsonFetch(body: unknown, status = 200) {
   return vi.fn(
@@ -27,12 +27,33 @@ describe("averageGpa", () => {
   });
 });
 
+describe("parseCoi", () => {
+  it("returns null when the course has no COI", () => {
+    expect(parseCoi({ coi_data: null })).toBeNull();
+    expect(parseCoi({ coi_data: { course_coi: null, curric_coi: 0.3 } })).toBeNull();
+  });
+
+  it("keeps the course COI when the department average is missing", () => {
+    expect(parseCoi({ department_abbrev: "MATH", coi_data: { course_coi: -1.2 } })).toEqual({
+      course: -1.2,
+      departmentAverage: null,
+      department: "MATH",
+    });
+  });
+});
+
 describe("lookupGpa", () => {
   it("returns the course average from a real response", async () => {
     const result = await lookupGpa("CSE 331", jsonFetch(fixture));
     expect(result).toMatchObject({
       status: "ok",
-      data: { course: "CSE 331", title: "Software Design and Implementation", gradeCount: 3422, instructorAverageGpa: null },
+      data: {
+        course: "CSE 331",
+        title: "Software Design and Implementation",
+        gradeCount: 3422,
+        instructorAverageGpa: null,
+        coi: { course: -1, departmentAverage: -0.1, department: "CSE" },
+      },
     });
   });
 
@@ -50,7 +71,7 @@ describe("lookupGpa", () => {
     ["403", { status: 403 }],
     ["an HTML page", { ok: true, status: 200, headers: new Headers({ "Content-Type": "text/html" }) }],
   ])("asks to sign in on %s", async (_, res) => {
-    expect(await lookupGpa("CSE 331", responseFetch(res))).toMatchObject({ status: "unavailable" });
+    expect(await lookupGpa("CSE 331", responseFetch(res))).toMatchObject({ status: "unavailable", signIn: true });
   });
 
   it("returns no-match on 404", async () => {

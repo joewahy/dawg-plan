@@ -28,7 +28,6 @@ Early build. Service worker, RMP client, DawgPath GPA client, name normalizer, a
 ## Waiting on
 
 - Saved MyPlan course search HTML (with DawgPath links) and section list HTML, personal info stripped, for `test/fixtures/`. Section rows are where instructor names appear.
-- Whether the service worker's DawgPath request carries the UW session cookies in real Chrome (untested; if not, fetch from a DawgPath tab or content script instead).
 
 ## Target pages (verify before relying on them)
 
@@ -50,7 +49,7 @@ These pages require UW NetID login. Agents cannot log in on the user's behalf. C
 
 | Data | Candidate source | Notes |
 |---|---|---|
-| Average GPA | DawgPath `GET https://dawgpath.uw.edu/api/v1/courses/details/<COURSE>` (e.g. `CSE%20331`) | Requires NetID session cookies. `gpa_distro` is a list of `{count, gpa}` where `gpa` is the grade times ten as a string (`"0"`..`"40"`); average is the count-weighted mean. Per-course only, no per-instructor data in this endpoint. Fixture: `test/fixtures/dawgpath-cse331.json` (trimmed). |
+| Average GPA | DawgPath `GET https://dawgpath.uw.edu/api/v1/courses/details/<COURSE>` (e.g. `CSE%20331`) | Requires NetID session cookies. `gpa_distro` is a list of `{count, gpa}` where `gpa` is the grade times ten as a string (`"0"`..`"40"`); average is the count-weighted mean. `coi_data.course_coi` is the Course Outcome Index (-5..5, negative means fewer students earned credit than predicted); `curric_coi` is shown as the department average (inferred from the name, unconfirmed). `course_level_coi` and `percent_in_range` are not used yet. Per-course only, no per-instructor data in this endpoint. Fixture: `test/fixtures/dawgpath-cse331.json` (trimmed). Signed out, the API 302s to `/saml/login`, then to `idp.u.washington.edu`; `X-Frame-Options: DENY`, so sign-in cannot be embedded in MyPlan. |
 | RateMyProfessor | RMP's unofficial GraphQL endpoint (`ratemyprofessors.com/graphql`) | No official public API. It is undocumented and may change or block requests. Called from the service worker only. User accepted the risk for personal use. |
 | Instructor bio / website | Link-out only for v1 | UW directory search + web search links. Curated or scraped bios are a later version. |
 
@@ -60,8 +59,8 @@ Overrides: keys in `data/instructor-overrides.json` under `"rmp"` are the folded
 
 ## Code layout
 
-- `src/background/`: service worker. `index.ts` routes messages, `cache.ts` (TTL cache over `chrome.storage.local`, in-flight dedupe, rate limiter), `rmp.ts` (GraphQL client, UW Seattle school id `1530`), `gpa.ts` (DawgPath client; signed-out sessions show "Sign in to DawgPath").
-- `src/content/`: `index.ts` (delegated hover/click listeners), `myplan.ts` (course/instructor detection, heuristic until real selectors), `panel.ts` + `panel.css` (Shadow DOM popover anchored to the hovered row, built with `textContent` only), `position.ts` (placement: right of the hovered cell, flips left near the edge).
+- `src/background/`: service worker. `index.ts` routes messages, `cache.ts` (TTL cache over `chrome.storage.local`, in-flight dedupe, rate limiter), `rmp.ts` (GraphQL client, UW Seattle school id `1530`), `gpa.ts` (DawgPath client; signed-out sessions show "Sign in to DawgPath"), `signin.ts` (one-click sign-in: opens DawgPath's SAML login in a background tab next to MyPlan, lets UW SSO finish, shows the tab only if UW asks for a password after 6 s, then closes it and refocuses MyPlan).
+- `src/content/`: `index.ts` (delegated hover/click listeners), `myplan.ts` (course/instructor detection, heuristic until real selectors), `panel.ts` + `panel.css` (Shadow DOM popover anchored to the hovered row, built with `textContent` only), `position.ts` (placement: in the gray margin right of MyPlan's content column, shrinking from 300 to 220 px to fit; if the margin is narrower, below the row, else above, right-aligned).
 - `src/shared/`: message types and the name normalizer/matcher.
 
 ## Conventions

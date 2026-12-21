@@ -1,5 +1,7 @@
 :host {
   all: initial;
+  display: block;
+  width: 300px;
   position: fixed;
   top: 0;
   left: 0;
@@ -7,7 +9,7 @@
 }
 
 .panel {
-  width: 300px;
+  width: 100%;
   max-height: 70vh;
   overflow: auto;
   box-sizing: border-box;
@@ -55,6 +57,67 @@ p {
   cursor: pointer;
   color: #6b6475;
   padding: 0 2px;
+}
+
+.signin {
+  margin-left: 2px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #4b2e83;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signin:hover {
+  background: #3a2266;
+}
+
+.coi-scale {
+  position: relative;
+  height: 8px;
+  margin: 10px 6px 2px;
+  border-radius: 4px;
+  background: linear-gradient(to right, #f2d4cc, #ece9f1 50%, #d3e8d6);
+}
+
+.coi-zero {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: #9b94a6;
+}
+
+.coi-avg {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  background: #6b6475;
+}
+
+.coi-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #4b2e83;
+  box-shadow: 0 0 0 1px #4b2e83;
+}
+
+.coi-ends {
+  display: flex;
+  justify-content: space-between;
+  color: #6b6475;
+  font-size: 11px;
 }
 
 .stats {
