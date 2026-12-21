@@ -1,14 +1,16 @@
 import { extensionAlive } from "../shared/messages";
 import { loadCard, type Card } from "./card";
 import { contextFor, type CourseContext } from "./myplan";
-import { createPanel } from "./panel";
+import { createPanel, type Panel } from "./panel";
 
 const SHOW_DELAY = 300;
 const HIDE_DELAY = 150;
 
 /**
  * Opens one card under the row the pointer rests on. skip(row) lets Always
- * mode keep its own cards. Returns a function that stops listening.
+ * mode keep its own cards. "Keep open" pins the card inline under its row
+ * until closed, and hover carries on with a new card. Returns a function that
+ * stops listening.
  */
 export function startHover(skip: (row: Element) => boolean = () => false): () => void {
   const listeners = new AbortController();
@@ -19,26 +21,53 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
   let hideTimer: number | undefined;
   let lastScroll = 0;
   let pointerMoved = true;
+  const pinned = new Map<Element, { panel: Panel; card: Card }>();
 
-  const panel = createPanel(
-    () => {
-      card?.cancel();
-      card = null;
-      currentRow = null;
-      pointerMoved = false;
-    },
-    { onSignIn: () => void card?.signIn() },
-    { scrollToFit: true, floating: true },
-  );
+  const newPanel = () =>
+    createPanel(
+      () => {
+        card?.cancel();
+        card = null;
+        currentRow = null;
+        pointerMoved = false;
+      },
+      { onSignIn: () => void card?.signIn(), onPin: pin },
+      { scrollToFit: true, floating: true },
+    );
+  let panel = newPanel();
 
   function show(ctx: CourseContext) {
     clearTimeout(hideTimer);
     if (ctx.row === currentRow) return;
     card?.cancel();
     currentRow = ctx.row;
-    card = loadCard(ctx, (state) => panel.render(state));
+    const target = panel;
+    card = loadCard(ctx, (state) => target.render(state));
     panel.render(card.state, ctx.row);
     pointerMoved = false;
+  }
+
+  // Hands the open card and its lookups over to the pinned set.
+  function pin() {
+    if (!card || !currentRow) return;
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    for (const [row, p] of pinned) if (!row.isConnected) (p.card.cancel(), pinned.delete(row));
+    const row = currentRow;
+    const kept = { panel, card };
+    pinned.set(row, kept);
+    kept.panel.pin(
+      () => {
+        kept.card.cancel();
+        pinned.delete(row);
+      },
+      { onSignIn: () => void kept.card.signIn() },
+    );
+    card = null;
+    currentRow = null;
+    // The rows below slide down under a still cursor.
+    pointerMoved = false;
+    panel = newPanel();
   }
 
   function scheduleHide() {
@@ -55,7 +84,7 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
       if (!extensionAlive()) return stop();
       try {
         const ctx = contextFor(target);
-        if (ctx && !skip(ctx.row)) show(ctx);
+        if (ctx && !skip(ctx.row) && !pinned.has(ctx.row)) show(ctx);
         else if (ctx) scheduleHide();
       } catch (err) {
         console.warn("[Dawg Plan]", err);
@@ -114,6 +143,11 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
     clearTimeout(hideTimer);
     card?.cancel();
     panel.destroy();
+    for (const p of pinned.values()) {
+      p.card.cancel();
+      p.panel.destroy();
+    }
+    pinned.clear();
   }
   return stop;
 }

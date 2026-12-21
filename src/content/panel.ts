@@ -8,6 +8,8 @@ export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | Sou
 
 export interface PanelActions {
   onSignIn?: () => void;
+  /** Shows a "Keep open" button in the header (hover cards). */
+  onPin?: () => void;
 }
 
 export interface LecturerRow {
@@ -246,10 +248,16 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
   const close = h("button", { className: "close", text: "×" });
   close.setAttribute("aria-label", "Close Dawg Plan panel");
   close.addEventListener("click", onClose);
+  let pin: HTMLElement | null = null;
+  if (actions.onPin) {
+    pin = h("button", { className: "pin", text: "Keep open" });
+    pin.title = "Keep this card open under the course";
+    pin.addEventListener("click", actions.onPin);
+  }
 
   const course = state.course && state.section ? `${state.course} ${state.section}` : state.course;
   const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
-  const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), close));
+  const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), h("div", { className: "actions" }, pin, close)));
   if (state.instructorNote) root.append(status(state.instructorNote));
 
   if (state.gpa) root.append(section("Average GPA", renderGpa(state.gpa, actions)));
@@ -289,6 +297,11 @@ export interface Panel {
   destroy(): void;
   contains(el: Node): boolean;
   isOpen(): boolean;
+  /**
+   * Turns a floating card into an inline one that stays open: the rows below
+   * slide down to make room. onHide and actions replace the ones it was made with.
+   */
+  pin(onHide: () => void, actions: PanelActions): void;
 }
 
 export interface PanelOptions {
@@ -320,6 +333,9 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
   let kind: keyof typeof expectedHeight = "section";
   let fittedHeight = 0;
+  let floating = !!options.floating;
+  let fitToWindow = !!options.scrollToFit;
+  let state: PanelState | null = null;
 
   const isOpen = () => host.isConnected && !host.classList.contains("leaving");
 
@@ -334,7 +350,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
         host.style.left = `${box.left}px`;
         host.style.top = `${box.top}px`;
         host.style.width = `${box.width}px`;
-        if (!options.floating) rowSpace.set(height + SPACE_PADDING, true);
+        if (!floating) rowSpace.set(height + SPACE_PADDING, true);
       };
     },
   };
@@ -363,7 +379,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   // usually reaches, then again only if it grows past that.
   function fitInWindow() {
     const row = rowSpace.row;
-    if (!options.scrollToFit || !row || !isOpen()) return;
+    if (!fitToWindow || !row || !isOpen()) return;
     const height = Math.max(host.getBoundingClientRect().height, expectedHeight[kind]);
     expectedHeight[kind] = height;
     if (height <= fittedHeight) return;
@@ -391,21 +407,26 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     scheduleLayout();
   }
 
+  function draw(next: PanelState, enter: boolean) {
+    state = next;
+    const el = renderPanelBody(next, hide, actions);
+    if (enter) el.classList.add("enter");
+    if (body) body.replaceWith(el);
+    else shadow.append(el);
+    body = el;
+  }
+
   return {
-    render(state, row) {
-      const next = renderPanelBody(state, hide, actions);
-      kind = state.lecturers ? "course" : "section";
+    render(next, row) {
+      kind = next.lecturers ? "course" : "section";
       if (row) {
-        next.classList.add("enter");
         clearTimeout(leaveTimer);
         host.classList.remove("leaving");
         moveTo(row);
         track(placeable);
         fittedHeight = 0;
       }
-      if (body) body.replaceWith(next);
-      else shadow.append(next);
-      body = next;
+      draw(next, !!row);
       if (!host.isConnected) document.body.append(host);
       placeNow();
       fitInWindow();
@@ -414,5 +435,16 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     destroy,
     contains: (el) => host.contains(el),
     isOpen,
+    pin(pinnedOnHide, pinnedActions) {
+      if (!isOpen() || !state) return;
+      onHide = pinnedOnHide;
+      actions = pinnedActions;
+      floating = false;
+      // It is in view now; later growth shouldn't pull the page back to it.
+      fitToWindow = false;
+      host.classList.remove("floating");
+      draw(state, false);
+      placeNow();
+    },
   };
 }
