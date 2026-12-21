@@ -182,6 +182,45 @@ describe("renderPanelBody", () => {
     expect(el.querySelector("img")).toBeNull();
   });
 
+  it("lists prerequisites and what the course is a prerequisite for, linking to DawgPath", () => {
+    const prereqFor = Array.from({ length: 8 }, (_, i) => ({ course: `CSE ${450 + i}`, title: null }));
+    const el = render({
+      gpa: {
+        status: "ok",
+        data: {
+          course: "CSE 344",
+          title: null,
+          averageGpa: 3.4,
+          gradeCount: 10,
+          instructorAverageGpa: null,
+          coi: null,
+          url: "https://dawgpath.uw.edu/",
+          prereqs: [{ course: "CSE 311", title: "Foundations of Computing I" }],
+          prereqFor,
+        },
+      },
+    });
+    const text = el.textContent ?? "";
+    expect(text).toContain("CSE 311 Foundations of Computing I");
+    expect(text).toContain("+2 more on DawgPath");
+    const link = [...el.querySelectorAll("a")].find((a) => a.textContent === "CSE 311")!;
+    expect(link.href).toBe("https://dawgpath.uw.edu/course?id=CSE%20311&campus=seattle");
+    // Only the prerequisite lists sit in the right-hand column.
+    expect([...el.querySelectorAll(".side h3")].map((h) => h.textContent)).toEqual(["Prerequisites", "Prerequisite for"]);
+    expect(el.querySelector(".main")!.textContent).not.toContain("Prerequisite");
+  });
+
+  it("has no right-hand column without prerequisite data", () => {
+    expect(render().querySelector(".side")).toBeNull();
+  });
+
+  it("says when nothing is listed", () => {
+    const data = { course: "CSE 344", title: null, averageGpa: 3.4, gradeCount: 10, instructorAverageGpa: null, coi: null, url: "u", prereqs: [], prereqFor: [] };
+    const text = render({ gpa: { status: "ok", data } }).textContent ?? "";
+    expect(text).toContain("None listed.");
+    expect(text).toContain("No courses list it.");
+  });
+
   it("calls onClose from the close button", () => {
     const onClose = vi.fn();
     renderPanelBody(base, onClose).querySelector("button")!.click();

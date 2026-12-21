@@ -1,6 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 import fixture from "./fixtures/dawgpath-cse331.json";
-import { averageGpa, lookupGpa, parseCoi } from "../src/background/gpa";
+import { averageGpa, lookupGpa, parseCoi, parsePrereqs, type PrereqGraph } from "../src/background/gpa";
+
+// Shape of DawgPath's prereq_graph, after uw-it-aca/pathways' test data: CSE 344
+// requires CSE 311 (two prerequisite groups) and is required by CSE 444.
+const graph: PrereqGraph = {
+  x: {
+    nodes: {
+      department_abbrev: { "0": "CSE", "1": "CSE", "2": "CSE" },
+      course_number: { "0": 311, "1": 344, "2": 444 },
+      course_title: { "0": "Foundations of Computing I", "1": "Introduction to Data Management", "2": "Database Systems Internals" },
+    },
+    edges: {
+      from: { "10": "CSE 311", "11": "CSE 311", "12": "CSE 344" },
+      to: { "10": "CSE 344", "11": "CSE 344", "12": "CSE 444" },
+    },
+  },
+};
 
 function jsonFetch(body: unknown, status = 200) {
   return vi.fn(
@@ -42,7 +58,34 @@ describe("parseCoi", () => {
   });
 });
 
+describe("parsePrereqs", () => {
+  it("lists the course's prerequisites and the courses that require it, with titles", () => {
+    expect(parsePrereqs(graph, "CSE 344")).toEqual({
+      prereqs: [{ course: "CSE 311", title: "Foundations of Computing I" }],
+      prereqFor: [{ course: "CSE 444", title: "Database Systems Internals" }],
+    });
+  });
+
+  it("is empty without a graph", () => {
+    expect(parsePrereqs(null, "CSE 344")).toEqual({ prereqs: [], prereqFor: [] });
+    expect(parsePrereqs({ x: { nodes: null, edges: null } }, "CSE 344")).toEqual({ prereqs: [], prereqFor: [] });
+  });
+
+  it("sorts by course and keeps courses with no title", () => {
+    const g: PrereqGraph = { x: { edges: { from: { "1": "MATH 126", "2": "MATH 125" }, to: { "1": "CSE 344", "2": "CSE 344" } } } };
+    expect(parsePrereqs(g, "CSE 344").prereqs).toEqual([
+      { course: "MATH 125", title: null },
+      { course: "MATH 126", title: null },
+    ]);
+  });
+});
+
 describe("lookupGpa", () => {
+  it("includes the prerequisite map", async () => {
+    const result = await lookupGpa("CSE 344", jsonFetch({ ...fixture, course_id: "CSE 344", prereq_graph: graph }));
+    expect(result).toMatchObject({ status: "ok", data: { prereqs: [{ course: "CSE 311" }], prereqFor: [{ course: "CSE 444" }] } });
+  });
+
   it("returns the course average from a real response", async () => {
     const result = await lookupGpa("CSE 331", jsonFetch(fixture));
     expect(result).toMatchObject({

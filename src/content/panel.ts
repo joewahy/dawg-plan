@@ -1,4 +1,4 @@
-import type { CoiInfo, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
+import type { CoiInfo, CourseRef, GpaInfo, RmpRating, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
 import { cardBox, reducedMotion, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
@@ -69,6 +69,25 @@ function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[
 }
 
 const DAWGPATH_URL = "https://dawgpath.uw.edu/";
+
+export function dawgPathCourseUrl(course: string): string {
+  return `${DAWGPATH_URL}course?id=${encodeURIComponent(course)}&campus=seattle`;
+}
+
+export const MAX_PREREQS = 6;
+
+/** A course list from DawgPath's prerequisite map; long lists end with a link to the rest on DawgPath. */
+function renderCourses(courses: CourseRef[], empty: string, course: string): HTMLElement {
+  if (!courses.length) return status(empty);
+  const list = h("ul", { className: "courses" });
+  for (const c of courses.slice(0, MAX_PREREQS)) {
+    list.append(h("li", {}, link(c.course, dawgPathCourseUrl(c.course)), c.title ? h("span", { className: "muted", text: ` ${c.title}` }) : null));
+  }
+  if (courses.length > MAX_PREREQS) {
+    list.append(h("li", {}, link(`+${courses.length - MAX_PREREQS} more on DawgPath`, dawgPathCourseUrl(course))));
+  }
+  return list;
+}
 
 export function rmpSearchUrl(name: string): string {
   return `https://www.ratemyprofessors.com/search/professors/1530?q=${encodeURIComponent(name)}`;
@@ -265,29 +284,38 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   const course = state.course && state.section ? `${state.course} ${state.section}` : state.course;
   const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
   const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), h("div", { className: "actions" }, pin, close)));
-  if (state.instructorNote) root.append(status(state.instructorNote));
+  // Prerequisite lists go in a column of their own on the right.
+  const main = h("div", { className: "main" });
+  const side = h("div", { className: "side" });
+  if (state.instructorNote) main.append(status(state.instructorNote));
 
-  if (state.gpa) root.append(section("Average GPA", renderGpa(state.gpa, actions)));
+  if (state.gpa) main.append(section("Average GPA", renderGpa(state.gpa, actions)));
   if (state.gpa?.status === "ok" && state.gpa.data.coi) {
-    root.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+    main.append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
+  }
+  if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
+    const { course: id, prereqs, prereqFor } = state.gpa.data;
+    side.append(section("Prerequisites", renderCourses(prereqs, "None listed.", id)));
+    side.append(section("Prerequisite for", renderCourses(prereqFor, "No courses list it.", id)));
   }
   if (state.lecturers) {
     const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
-    root.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers), "full"));
+    main.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers), "full"));
   }
   if (state.instructor) {
-    if (state.rmp) root.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
-    root.append(
+    if (state.rmp) main.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
+    main.append(
       section(
         "Instructor",
         h("p", {}, link("Search UW sites", webSearchUrl(state.instructor.display)), document.createTextNode(" · "), link("UW Directory", "https://directory.uw.edu/")),
       ),
     );
   } else if (state.rawInstructor === null && !state.lecturers) {
-    root.append(
+    main.append(
       status(state.section ? "No instructor listed for this section." : "Open the course and hover a section to see its instructor."),
     );
   }
+  root.append(h("div", { className: "columns" }, main, side.childElementCount ? side : null));
   return root;
 }
 

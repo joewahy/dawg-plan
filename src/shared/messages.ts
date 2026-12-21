@@ -23,6 +23,11 @@ export interface CoiInfo {
   department: string | null;
 }
 
+export interface CourseRef {
+  course: string;
+  title: string | null;
+}
+
 export interface GpaInfo {
   course: string;
   title: string | null;
@@ -31,6 +36,10 @@ export interface GpaInfo {
   instructorAverageGpa: number | null;
   coi: CoiInfo | null;
   url: string;
+  /** From DawgPath's prerequisite map: courses this one requires. */
+  prereqs?: CourseRef[];
+  /** Courses that list this one as a prerequisite. */
+  prereqFor?: CourseRef[];
 }
 
 /** Lecture instructors for a course's first offered term, from MyPlan. */
