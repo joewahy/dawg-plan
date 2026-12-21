@@ -24,6 +24,7 @@ When you select a class, Dawg Plan shows:
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the `dist/` folder.
 4. Sign in to MyPlan and hover or click a class.
+5. To show info under every course instead of on hover, click the Dawg Plan toolbar button and pick **Always**.
 
 ## Privacy
 

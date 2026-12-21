@@ -1,0 +1,133 @@
+import { sendRequest } from "../shared/messages";
+import { parseInstructorName } from "../shared/names";
+import type { CourseContext } from "./myplan";
+import { MAX_LECTURERS, type LecturerRow, type PanelState } from "./panel";
+
+export interface Card {
+  readonly state: PanelState;
+  /** Runs the DawgPath sign-in flow; resolves true once GPA loaded. */
+  signIn(): Promise<boolean>;
+  /** Reloads GPA, e.g. after signing in from another card. */
+  refreshGpa(): void;
+  /** Stops further updates. */
+  cancel(): void;
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+/** A course row in the search results: no instructor on the page, so its lectures come from MyPlan. */
+export function isCourseRow(ctx: CourseContext): boolean {
+  return !!ctx.course && !ctx.instructor && ctx.section == null;
+}
+
+/**
+ * Builds the card state for a row and starts its lookups. The caller renders
+ * card.state first; onUpdate gets every later state until cancel().
+ */
+export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => void): Card {
+  let cancelled = false;
+  const instructor = ctx.instructor ? parseInstructorName(ctx.instructor) : null;
+  const courseRow = isCourseRow(ctx);
+  const note = [
+    ctx.instructorFrom ? `Instructor of lecture ${ctx.instructorFrom}` : null,
+    ctx.otherInstructors?.length ? `Also teaching: ${ctx.otherInstructors.join(", ")}` : null,
+  ].filter(Boolean);
+
+  let state: PanelState = {
+    course: ctx.course,
+    section: ctx.section ?? null,
+    rawInstructor: ctx.instructor,
+    instructorNote: note.length ? `${note.join(". ")}.` : null,
+    instructor,
+    gpa: ctx.course ? { status: "loading" } : null,
+    rmp: instructor ? { status: "loading" } : null,
+    lecturers: courseRow ? { status: "loading" } : null,
+  };
+
+  const update = (patch: Partial<PanelState>) => {
+    if (cancelled) return;
+    state = { ...state, ...patch };
+    onUpdate(state);
+  };
+
+  const loadGpa = () => {
+    if (!ctx.course) return;
+    sendRequest({ type: "gpa", course: ctx.course }).then(
+      (gpa) => update({ gpa }),
+      (err) => update({ gpa: { status: "error", message: errorMessage(err) } }),
+    );
+  };
+
+  const setRating = (index: number, rmp: LecturerRow["rmp"]) => {
+    const lecturers = state.lecturers;
+    if (lecturers?.status !== "ok") return;
+    const rows = lecturers.data.rows.map((row, i) => (i === index ? { ...row, rmp } : row));
+    update({ lecturers: { status: "ok", data: { ...lecturers.data, rows } } });
+  };
+
+  const loadLecturers = (course: string) => {
+    sendRequest({ type: "sections", course }).then(
+      (result) => {
+        if (result.status !== "ok") return update({ lecturers: result });
+        const rows: LecturerRow[] = result.data.instructors.map(({ name, sections }) => {
+          const parsed = parseInstructorName(name);
+          return { name, display: parsed?.display ?? name, sections, rmp: parsed ? { status: "loading" } : null };
+        });
+        update({
+          lecturers: {
+            status: "ok",
+            data: { term: result.data.term, rows, unstaffedSections: result.data.unstaffedSections },
+          },
+        });
+        rows.slice(0, MAX_LECTURERS).forEach((row, i) => {
+          if (!row.rmp || cancelled) return;
+          sendRequest({ type: "rmp", instructor: row.name }).then(
+            (rmp) => setRating(i, rmp),
+            (err) => setRating(i, { status: "error", message: errorMessage(err) }),
+          );
+        });
+      },
+      (err) => update({ lecturers: { status: "error", message: errorMessage(err) } }),
+    );
+  };
+
+  loadGpa();
+  if (courseRow && ctx.course) loadLecturers(ctx.course);
+  if (instructor && ctx.instructor) {
+    sendRequest({ type: "rmp", instructor: ctx.instructor }).then(
+      (rmp) => update({ rmp }),
+      (err) => update({ rmp: { status: "error", message: errorMessage(err) } }),
+    );
+  }
+
+  return {
+    get state() {
+      return state;
+    },
+    async signIn() {
+      if (!ctx.course) return false;
+      update({ gpa: { status: "signing-in" } });
+      try {
+        const gpa = await sendRequest({ type: "dawgpath-signin", course: ctx.course });
+        update({ gpa });
+        return gpa.status === "ok";
+      } catch (err) {
+        update({ gpa: { status: "error", message: errorMessage(err) } });
+        return false;
+      }
+    },
+    refreshGpa() {
+      update({ gpa: { status: "loading" } });
+      loadGpa();
+    },
+    cancel() {
+      cancelled = true;
+    },
+  };
+}
+
+export function needsSignIn(state: PanelState): boolean {
+  return state.gpa?.status === "unavailable" && !!state.gpa.signIn;
+}

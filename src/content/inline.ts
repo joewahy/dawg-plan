@@ -1,0 +1,101 @@
+export const OPEN_MS = 200;
+
+type Prop = "paddingBottom" | "marginBottom";
+const CSS_PROP: Record<Prop, string> = { paddingBottom: "padding-bottom", marginBottom: "margin-bottom" };
+const EASE = "cubic-bezier(0.2, 0, 0, 1)";
+
+export const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/**
+ * Elements whose bottom spacing grows to open room under a row: every cell of
+ * a table row (or of a section <tbody>'s last visible row), else the element's
+ * bottom margin. Only inline styles are touched, so MyPlan's React DOM is left
+ * structurally unchanged.
+ */
+export function spaceTargets(row: Element): { el: HTMLElement; prop: Prop }[] {
+  let tr: HTMLTableRowElement | null = null;
+  if (row instanceof HTMLTableSectionElement) tr = [...row.rows].reverse().find((r) => !r.hidden) ?? null;
+  else if (row instanceof HTMLTableRowElement) tr = row;
+  if (tr) return [...tr.cells].map((el) => ({ el, prop: "paddingBottom" as const }));
+  return row instanceof HTMLElement ? [{ el: row, prop: "marginBottom" }] : [];
+}
+
+interface Saved {
+  el: HTMLElement;
+  prop: Prop;
+  inline: string;
+  transition: string;
+  base: number;
+}
+
+/** Opens and animates empty space under one row at a time. */
+export class RowSpace {
+  row: Element | null = null;
+  /** Row height before any space was added. */
+  baseHeight = 0;
+  space = 0;
+  private saved: Saved[] = [];
+  private restoreTimer: ReturnType<typeof setTimeout> | undefined;
+
+  open(row: Element) {
+    this.close(false);
+    this.row = row;
+    this.baseHeight = row.getBoundingClientRect().height;
+    this.space = 0;
+    this.saved = spaceTargets(row).map(({ el, prop }) => ({
+      el,
+      prop,
+      inline: el.style[prop],
+      transition: el.style.transition,
+      base: parseFloat(getComputedStyle(el)[prop]) || 0,
+    }));
+  }
+
+  set(space: number, animate: boolean) {
+    if (space === this.space) return;
+    this.space = space;
+    const ms = animate && !reducedMotion() ? OPEN_MS : 0;
+    for (const s of this.saved) {
+      s.el.style.transition = ms ? `${CSS_PROP[s.prop]} ${ms}ms ${EASE}` : s.transition;
+      s.el.style[s.prop] = `${s.base + space}px`;
+    }
+  }
+
+  /** Collapses the space; with animate, inline styles are restored once it has shrunk. */
+  close(animate: boolean) {
+    clearTimeout(this.restoreTimer);
+    const saved = this.saved;
+    this.saved = [];
+    this.row = null;
+    this.space = 0;
+    const restore = () => {
+      for (const s of saved) {
+        s.el.style[s.prop] = s.inline;
+        s.el.style.transition = s.transition;
+      }
+    };
+    if (!animate || reducedMotion() || !saved.length) return restore();
+    for (const s of saved) {
+      s.el.style.transition = `${CSS_PROP[s.prop]} ${OPEN_MS}ms ${EASE}`;
+      s.el.style[s.prop] = `${s.base}px`;
+    }
+    this.restoreTimer = setTimeout(restore, OPEN_MS + 20);
+  }
+}
+
+export function scrollContainerOf(el: Element): Element {
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if ((overflowY === "auto" || overflowY === "scroll") && p.scrollHeight > p.clientHeight) return p;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
+
+/** Card box in document coordinates: inside the opened space, inset from the row's sides. */
+export function cardBox(row: { left: number; top: number; width: number }, baseHeight: number, scroll: { x: number; y: number }, inset = 8) {
+  return {
+    left: row.left + scroll.x + inset,
+    top: row.top + scroll.y + baseHeight + 4,
+    width: Math.max(0, row.width - 2 * inset),
+  };
+}
