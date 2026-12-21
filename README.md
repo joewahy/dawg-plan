@@ -8,7 +8,7 @@ When you select a class, Dawg Plan shows:
 - **RateMyProfessor rating** for the instructor
 - **Instructor bio and personal website**
 
-> Status: early planning. No code yet. See [AGENTS.md](AGENTS.md) for the architecture proposal, data sources, and open questions.
+> Status: early build. RMP lookups and the panel work; MyPlan selectors and DawgPath GPA are still in progress. See [AGENTS.md](AGENTS.md) for the architecture proposal, data sources, and open questions.
 
 ## Planned features
 
@@ -20,10 +20,10 @@ When you select a class, Dawg Plan shows:
 
 ## Install (once built)
 
-1. Clone this repo.
+1. Clone this repo, then run `npm install` and `npm run build`.
 2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select the extension folder.
-4. Sign in to UW registration and select a class.
+3. Click **Load unpacked** and select the `dist/` folder.
+4. Sign in to MyPlan and hover or click a class.
 
 ## Privacy
 
@@ -37,7 +37,15 @@ The extension only reads the course code and instructor name shown on the page. 
 
 ## Development
 
-Tooling is not set up yet. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and PR workflow. Project context for contributors and AI agents lives in [AGENTS.md](AGENTS.md).
+TypeScript + Vite (`@crxjs/vite-plugin`), tested with Vitest.
+
+```bash
+npm run dev        # rebuild dist/ on change
+npm test           # unit tests
+npm run typecheck  # tsc --noEmit
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and PR workflow. Project context for contributors and AI agents lives in [AGENTS.md](AGENTS.md).
 
 ## Disclaimer
 

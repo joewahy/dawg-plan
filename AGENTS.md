@@ -14,12 +14,26 @@ Goal: help students pick sections without opening three other tabs.
 
 ## Status
 
-Greenfield. The repo has no code yet. Everything below under "Planned architecture" is a proposal, not a decision. Confirm with the user before locking in a stack.
+Early build. Scaffolding, service worker, RMP client, name normalizer, and panel UI exist. MyPlan selectors and the DawgPath GPA source are blocked on fixtures from the user (see "Waiting on").
+
+## Decisions (agreed 2026-12-09)
+
+- **Target page:** MyPlan (`https://myplan.uw.edu/`) first. Others later.
+- **Stack:** TypeScript + Vite with `@crxjs/vite-plugin`, Vitest for tests. No UI framework.
+- **GPA source:** DawgPath (linked from each course in MyPlan search). Fetched by the service worker using the student's existing UW session cookies; the extension never handles credentials. Per-course first; per-instructor only if DawgPath exposes it.
+- **RateMyProfessor:** fetch ratings from the unofficial GraphQL endpoint, cached and rate-limited.
+- **Bio v1:** link-out only (UW directory + web search). Real bios later.
+- **Distribution:** personal / unpacked first. Chrome Web Store decided later; revisit RMP risk then.
+
+## Waiting on
+
+- Saved MyPlan course search HTML (with DawgPath links) and section list HTML, personal info stripped, for `test/fixtures/`.
+- DawgPath course page: the network request (URL + JSON) behind the GPA chart, or saved HTML if there is none.
 
 ## Target pages (verify before relying on them)
 
 - UW registration: `https://register.uw.edu/` (unsure of the exact current URL structure; inspect the live page before writing selectors)
-- MyPlan: `https://myplan.uw.edu/` (possible secondary target)
+- MyPlan: `https://myplan.uw.edu/` (primary target)
 - UW Time Schedule: `https://www.washington.edu/students/timeschd/`
 
 These pages require UW NetID login. Agents cannot log in on the user's behalf. Content-script selectors must be developed from DOM the user supplies (saved HTML, screenshots, or devtools output) or from the user's own browser session.
@@ -30,17 +44,25 @@ These pages require UW NetID login. Agents cannot log in on the user's behalf. C
 - **Content script**: detects selected/hovered course rows (MutationObserver, since registration UIs are often SPA-like), extracts course code (e.g. `CSE 143`) and instructor name, requests data from the service worker, renders a panel.
 - **Service worker (background)**: owns all cross-origin fetches, caching (`chrome.storage.local` with TTL), and rate limiting. Content scripts should not fetch third-party origins directly.
 - **Optional popup/options page**: toggle data sources, clear cache.
-- Plain JS or TypeScript with a small bundler (Vite or esbuild) is likely enough. No framework needed unless the panel UI grows.
+- TypeScript + Vite (`@crxjs/vite-plugin`). No framework unless the panel UI grows.
 
 ## Data sources (all need verification)
 
 | Data | Candidate source | Notes |
 |---|---|---|
-| Average GPA | UW grade distribution data (UW Registrar publishes grade data; community datasets/tools such as DawgPath exist) | Need to confirm what is public, its license, and whether it is queryable per instructor. Unsure which is best. |
-| RateMyProfessor | RMP's unofficial GraphQL endpoint (`ratemyprofessors.com/graphql`) | No official public API. It is undocumented and may change or block requests. Must be called from the service worker, needs host permission. Check ToS risk with the user. |
-| Instructor bio / website | UW directory or department faculty pages; instructor personal sites | No single source. Likely needs per-department scraping or a manually curated JSON seed. Treat as the hardest part. |
+| Average GPA | DawgPath (chosen) | Requires NetID session. Unsure whether it has a JSON endpoint or per-instructor data; waiting on a captured request. No host permission added until confirmed. |
+| RateMyProfessor | RMP's unofficial GraphQL endpoint (`ratemyprofessors.com/graphql`) | No official public API. It is undocumented and may change or block requests. Called from the service worker only. User accepted the risk for personal use. |
+| Instructor bio / website | Link-out only for v1 | UW directory search + web search links. Curated or scraped bios are a later version. |
 
 Name matching is a core problem: registration shows "LAST,FIRST M" style names, while RMP and department pages differ. Build a normalizer and a manual override map (`data/instructor-overrides.json`) rather than trusting fuzzy matches silently. Show "no match" instead of a wrong professor.
+
+Overrides: keys in `data/instructor-overrides.json` under `"rmp"` are the folded `"first last"` key from `parseInstructorName` (e.g. `"stuart reges"`). Value is the RMP legacy id (the number in the professor URL) to pin a match, or `null` to force "no match".
+
+## Code layout
+
+- `src/background/`: service worker. `index.ts` routes messages, `cache.ts` (TTL cache over `chrome.storage.local`, in-flight dedupe, rate limiter), `rmp.ts` (GraphQL client, UW Seattle school id `1530`), `gpa.ts` (DawgPath, currently a stub).
+- `src/content/`: `index.ts` (delegated hover/click listeners), `myplan.ts` (course/instructor detection, heuristic until real selectors), `panel.ts` + `panel.css` (Shadow DOM popover anchored to the hovered row, built with `textContent` only), `position.ts` (placement: right of the hovered cell, flips left near the edge).
+- `src/shared/`: message types and the name normalizer/matcher.
 
 ## Conventions
 
@@ -55,14 +77,11 @@ Name matching is a core problem: registration shows "LAST,FIRST M" style names, 
 
 - Load unpacked: `chrome://extensions` > Developer mode > Load unpacked > select the extension directory (or build output dir once a build step exists).
 - Because the real pages sit behind login, keep saved DOM fixtures under `test/fixtures/` and unit test the parsing and name-matching logic against them.
-- Test commands will be added here once tooling exists.
+- `npm install`, then `npm run build` and load `dist/` unpacked. `npm run dev` rebuilds on change.
+- `npm test` runs Vitest. `npm run typecheck` runs `tsc --noEmit`.
 
 ## Open questions for the user
 
-- Which exact registration page(s): `register.uw.edu`, MyPlan, or both?
-- Preferred stack: plain JS, TypeScript, or a framework?
-- GPA source preference, and is per-instructor GPA required or is per-course enough?
-- Bio source: curated list, UW directory scrape, or link-out only for v1?
-- Intended distribution: personal unpacked use, or Chrome Web Store?
-- Will this be helpful for students?
+- Does DawgPath provide per-instructor GPA, or only per course?
+- When to move to the Chrome Web Store, and whether RMP fetching stays then.
 
