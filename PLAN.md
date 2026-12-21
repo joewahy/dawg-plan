@@ -10,7 +10,7 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 ## Progress
 
-**16 of 25 checklist items done (64%).** Stages 1, 2 and 4 are essentially complete; the open work is verification on live pages, fixtures, and later-stage features.
+**19 of 28 checklist items done (68%).** Stages 1, 2 and 4 are essentially complete; the open work is verification on live pages, fixtures, and later-stage features.
 
 ## Stages and checklist
 
@@ -34,6 +34,8 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 ### Stage 3: Data enrichments
 
 - [x] Prerequisites and "Prerequisite For" from DawgPath's prerequisite map
+- [x] Grade distribution chart on course pages (DawgPath `gpa_distro`, one bar per 0.1 grade)
+- [x] The card's DawgPath link opens the course's own DawgPath page
 - [ ] Check `prereq_graph` against a live DawgPath response and save a trimmed fixture
 - [ ] Per-instructor GPA (blocked: DawgPath has no per-instructor data)
 
@@ -42,7 +44,8 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 - [x] Card blends into MyPlan: its font, bold sentence-case labels, link blue
 - [x] Looks: soft hover cards, MyPlan-section course card, row-matched backgrounds
 - [x] Title-case labels, small "/ 5" beside ratings, "Instructor" for one instructor
-- [ ] Check on live MyPlan: course card lines up with MyPlan's headings; hover cards don't pick up a row-hover tint
+- [x] Course cards in three columns (GPA and instructors, chart over COI, prerequisites); search-result cards share the columns so the gap under Average GPA does not depend on the COI
+- [ ] Check on live MyPlan: course card lines up with MyPlan's headings; hover cards don't pick up a row-hover tint; the chart and the new column spacing look right
 
 ### Stage 5: Fixtures and robustness
 
@@ -65,8 +68,8 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 ## Next actions
 
-1. Open a PR for `docs/plan-on-request` (PLAN.md updates only when asked) and merge it.
-2. On live MyPlan: compare a course card's prerequisites with DawgPath's map, and check the course card's alignment and hover card colors (Stage 3 and 4 checks).
+1. Review and merge PR #14 (grade distribution chart, three-column card layout, DawgPath course link).
+2. On live MyPlan: compare a course card's prerequisites with DawgPath's map, and check the course card's alignment, the chart, the column spacing and hover card colors (Stage 3 and 4 checks).
 3. Save a live DawgPath details response with `prereq_graph`, trimmed, as a fixture.
 4. Get the saved MyPlan search results HTML from the user, then replace the heuristic.
 5. Pick the next feature stage: bios (6) or more UW pages (7).
@@ -75,6 +78,7 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 - 2026-12-20 to 2026-12-21: Merged PRs #7 to #10 (hover scroll-to-fit, reload guard, Keep open, course-page card, prerequisites, MyPlan styling, title-case labels). README rewritten and merged (#11). Created this plan (PR #12, merged).
 - 2026-12-21: Plan updates now happen only when asked, not automatically (global `~/.claude/CLAUDE.md`, `AGENTS.md`, this file). Pushed as `docs/plan-on-request`.
+- 2026-12-21: Opened PR #14: grade distribution chart on course pages, three-column course card (also used by search-result cards), DawgPath link goes to the course's page, cache key `gpa:v4:`. PR #13 (plan on request) merged. Chart and spacing not yet checked on live MyPlan.
 
 ## Keeping this file current
 
