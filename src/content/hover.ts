@@ -3,7 +3,7 @@ import { contextFor, type CourseContext } from "./myplan";
 import { createPanel } from "./panel";
 
 const SHOW_DELAY = 300;
-const HIDE_DELAY = 400;
+const HIDE_DELAY = 150;
 
 /**
  * Opens one card under the row the pointer rests on. skip(row) lets Always
@@ -27,6 +27,7 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
       pointerMoved = false;
     },
     { onSignIn: () => void card?.signIn() },
+    { scrollToFit: true, floating: true },
   );
 
   function show(ctx: CourseContext) {

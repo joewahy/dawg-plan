@@ -99,3 +99,49 @@ export function cardBox(row: { left: number; top: number; width: number }, baseH
     width: Math.max(0, row.width - 2 * inset),
   };
 }
+
+const EDGE = 8;
+
+/**
+ * How far to scroll down so a card ending at cardBottom (viewport px) fits in
+ * the window. Never scrolls the hovered row's top above the window's top edge.
+ */
+export function scrollToFit(cardBottom: number, rowTop: number, viewportHeight: number): number {
+  const overflow = cardBottom + EDGE - viewportHeight;
+  if (overflow <= 0) return 0;
+  return Math.max(0, Math.min(overflow, rowTop - EDGE));
+}
+
+export const SCROLL_MS = 320;
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+let scrollAnimation = 0;
+
+// Setting scrollTop honours the page's CSS `scroll-behavior: smooth` (Bootstrap
+// sets it on :root), which would turn each frame into a slow browser scroll.
+const jumpTo = (container: Element, top: number) => container.scrollTo({ top, behavior: "instant" });
+
+/**
+ * Scrolls container down by `by` px with an ease-out over SCROLL_MS. Each frame
+ * sets an absolute position, so it keeps up while the opening space is still
+ * growing the page. Stops if the user scrolls meanwhile.
+ */
+export function smoothScrollBy(container: Element, by: number) {
+  cancelAnimationFrame(scrollAnimation);
+  if (by <= 0) return;
+  const start = container.scrollTop;
+  if (reducedMotion()) {
+    jumpTo(container, start + by);
+    return;
+  }
+  const began = performance.now();
+  let expected = start;
+  const step = (now: number) => {
+    // A different position than we last set means the user scrolled: let them.
+    if (Math.abs(container.scrollTop - expected) > 2) return;
+    const t = Math.min(1, (now - began) / SCROLL_MS);
+    jumpTo(container, start + by * easeOut(t));
+    expected = container.scrollTop;
+    if (t < 1) scrollAnimation = requestAnimationFrame(step);
+  };
+  scrollAnimation = requestAnimationFrame(step);
+}
