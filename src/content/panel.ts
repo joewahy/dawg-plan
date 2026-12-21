@@ -247,10 +247,14 @@ function section(title: string, body: HTMLElement, className?: string): HTMLElem
   return h("section", { className }, h("h3", { text: title }), body);
 }
 
-export function renderPanelBody(state: PanelState, onClose: () => void, actions: PanelActions = {}): HTMLElement {
-  const close = h("button", { className: "close", text: "×" });
-  close.setAttribute("aria-label", "Close Dawg Plan panel");
-  close.addEventListener("click", onClose);
+/** onClose null leaves out the × button. */
+export function renderPanelBody(state: PanelState, onClose: (() => void) | null, actions: PanelActions = {}): HTMLElement {
+  let close: HTMLElement | null = null;
+  if (onClose) {
+    close = h("button", { className: "close", text: "×" });
+    close.setAttribute("aria-label", "Close Dawg Plan panel");
+    close.addEventListener("click", onClose);
+  }
   let pin: HTMLElement | null = null;
   if (actions.onPin) {
     pin = h("button", { className: "pin", text: "Keep open" });
@@ -288,8 +292,8 @@ export function renderPanelBody(state: PanelState, onClose: () => void, actions:
 }
 
 const LEAVE_MS = 140;
-/** Space above (4) and below (8) the card inside the opened row. */
-const SPACE_PADDING = 12;
+/** Default space above and below the card inside the opened row. */
+const SPACING = { above: 4, below: 8 };
 
 export interface Panel {
   /** Renders the state; given a row, opens space under it and animates the card in. */
@@ -315,6 +319,10 @@ export interface PanelOptions {
    * list (hover mode). Inline is the default, used by Always mode.
    */
   floating?: boolean;
+  /** Gap in px between the row and the card, and between the card and what follows. */
+  spacing?: { above: number; below: number };
+  /** Show the × button. Default true. */
+  closable?: boolean;
 }
 
 /**
@@ -339,6 +347,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   let floating = !!options.floating;
   let fitToWindow = !!options.scrollToFit;
   let state: PanelState | null = null;
+  const spacing = options.spacing ?? SPACING;
 
   const isOpen = () => host.isConnected && !host.classList.contains("leaving");
 
@@ -347,13 +356,13 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
       const row = rowSpace.row;
       if (!row || !isOpen()) return null;
       if (!row.isConnected) return () => destroy();
-      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY });
+      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, 8, spacing.above);
       const height = host.getBoundingClientRect().height;
       return () => {
         host.style.left = `${box.left}px`;
         host.style.top = `${box.top}px`;
         host.style.width = `${box.width}px`;
-        if (!floating) rowSpace.set(height + SPACE_PADDING, true);
+        if (!floating) rowSpace.set(height + spacing.above + spacing.below, true);
       };
     },
   };
@@ -388,7 +397,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     if (height <= fittedHeight) return;
     fittedHeight = height;
     const rect = row.getBoundingClientRect();
-    const cardBottom = rect.top + rowSpace.baseHeight + 4 + height;
+    const cardBottom = rect.top + rowSpace.baseHeight + spacing.above + height;
     smoothScrollBy(scrollContainerOf(row), scrollToFit(cardBottom, rect.top, document.documentElement.clientHeight));
   }
 
@@ -412,7 +421,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
 
   function draw(next: PanelState, enter: boolean) {
     state = next;
-    const el = renderPanelBody(next, hide, actions);
+    const el = renderPanelBody(next, options.closable === false ? null : hide, actions);
     if (enter) el.classList.add("enter");
     if (body) body.replaceWith(el);
     else shadow.append(el);

@@ -187,6 +187,10 @@ describe("renderPanelBody", () => {
     renderPanelBody(base, onClose).querySelector("button")!.click();
     expect(onClose).toHaveBeenCalled();
   });
+
+  it("leaves out the close button without onClose", () => {
+    expect(renderPanelBody(base, null).querySelector(".close")).toBeNull();
+  });
 });
 
 describe("formatCoi", () => {

@@ -76,6 +76,10 @@ describe("cardBox", () => {
   it("sits below the row's original height, inset from its sides", () => {
     expect(cardBox({ left: 100, top: 200, width: 800 }, 40, { x: 0, y: 500 })).toEqual({ left: 108, top: 744, width: 784 });
   });
+
+  it("leaves the requested gap above the card", () => {
+    expect(cardBox({ left: 100, top: 200, width: 800 }, 40, { x: 0, y: 500 }, 8, 16).top).toBe(756);
+  });
 });
 
 describe("scrollToFit", () => {
