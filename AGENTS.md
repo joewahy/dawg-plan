@@ -16,6 +16,14 @@ Goal: help students pick sections without opening three other tabs.
 
 Early build. Service worker, RMP client, DawgPath GPA/COI client, name normalizer, and hover panel exist. MyPlan course pages (sections table) use real selectors; the search results list is still heuristic (see "Waiting on").
 
+## Working plan
+
+[PLAN.md](PLAN.md) is the single working plan: stages, checklist, progress, next actions and a session log. This file holds project facts; PLAN.md holds where the work stands.
+
+- When asked to "continue with PLAN.md", read it, then work on its next actions in order.
+- After finishing each piece of work, before reporting it done, update PLAN.md as its last section describes: tick items, recompute progress, rewrite next actions, add a dated log line. Do this in every session, whatever the task.
+- Keep one PLAN.md at the repo root; never create another plan file.
+
 ## Decisions (agreed 2026-12-09)
 
 - **Target page:** MyPlan (`https://myplan.uw.edu/`) first. Others later.
