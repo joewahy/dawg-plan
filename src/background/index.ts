@@ -24,6 +24,19 @@ function normalizeCourse(course: string): string {
   return course.replace(/\s+/g, " ").trim().toUpperCase();
 }
 
+/** After an automatic sign-in was abandoned, don't open another tab on every page for this long. */
+const AUTO_COOLDOWN_MS = 30 * 60 * 1000;
+const AUTO_COOLDOWN_KEY = "signin:auto-until";
+
+async function inAutoCooldown(): Promise<boolean> {
+  const { [AUTO_COOLDOWN_KEY]: until } = await chrome.storage.session.get(AUTO_COOLDOWN_KEY);
+  return typeof until === "number" && Date.now() < until;
+}
+
+function startAutoCooldown() {
+  return chrome.storage.session.set({ [AUTO_COOLDOWN_KEY]: Date.now() + AUTO_COOLDOWN_MS });
+}
+
 async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promise<SourceResult<unknown>> {
   switch (msg.type) {
     case "rmp": {
@@ -42,10 +55,14 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
       );
     }
     case "dawgpath-signin": {
-      const outcome = await ensureSignedIn(normalizeCourse(msg.course), sender.tab, {
-        fetchFn: dawgPathFetch,
-        tabs: chrome.tabs,
-      });
+      const course = normalizeCourse(msg.course);
+      const deps = { fetchFn: dawgPathFetch, tabs: chrome.tabs };
+      if (msg.auto && (await inAutoCooldown())) return lookupGpa(course, dawgPathFetch);
+      const outcome = await ensureSignedIn(course, sender.tab, deps);
+      if (msg.auto && outcome !== "ok") {
+        await startAutoCooldown();
+        return lookupGpa(course, dawgPathFetch);
+      }
       if (outcome === "cancelled") return { status: "unavailable", reason: "Sign-in was cancelled.", signIn: true };
       if (outcome === "timeout") return { status: "unavailable", reason: "Sign-in timed out.", signIn: true };
       return handle({ type: "gpa", course: msg.course }, sender);
