@@ -288,8 +288,20 @@ p {
 }
 
 .value {
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
   font-size: 18px;
   font-weight: 600;
+}
+
+/* "/ 5" beside a rating, small and raised like RateMyProfessor's. */
+.of {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #8a8494;
 }
 
 .label,

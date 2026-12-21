@@ -60,8 +60,10 @@ function h<K extends keyof HTMLElementTagNameMap>(
 
 const link = (text: string, href: string) => h("a", { text, href });
 
-function stat(label: string, value: string): HTMLElement {
-  return h("div", { className: "stat" }, h("span", { className: "value", text: value }), h("span", { className: "label", text: label }));
+/** A big number over a small label; outOf puts a small "/ 5" beside the number, as RateMyProfessor does. */
+function stat(label: string, value: string, outOf?: number): HTMLElement {
+  const number = h("span", { className: "value", text: value }, outOf ? h("span", { className: "of", text: `/ ${outOf}` }) : null);
+  return h("div", { className: "stat" }, number, h("span", { className: "label", text: label }));
 }
 
 function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[]): HTMLElement {
@@ -107,9 +109,9 @@ function renderGpa(gpa: Loadable<GpaInfo>, actions: PanelActions): HTMLElement {
       return h(
         "div",
         { className: "stats" },
-        stat("course avg GPA", gpa.data.averageGpa.toFixed(2)),
-        gpa.data.instructorAverageGpa != null ? stat("this instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
-        stat("grades", gpa.data.gradeCount.toLocaleString("en-US")),
+        stat("Avg. GPA", gpa.data.averageGpa.toFixed(2)),
+        gpa.data.instructorAverageGpa != null ? stat("This Instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
+        stat("Grades", gpa.data.gradeCount.toLocaleString("en-US")),
         link("DawgPath", gpa.data.url),
       );
     case "no-match":
@@ -142,7 +144,7 @@ function coiMeaning(n: number): string {
 const scalePercent = (n: number) => `${Math.round((Math.max(-5, Math.min(5, n)) + 5) * 1000) / 100}%`;
 
 function renderCoi(coi: CoiInfo): HTMLElement {
-  const deptLabel = `${coi.department ?? "dept"} avg`;
+  const deptLabel = `${coi.department ?? "Dept."} Avg.`;
   const scale = h("div", { className: "coi-scale" }, h("div", { className: "coi-zero" }));
   scale.setAttribute("role", "img");
   scale.setAttribute("aria-label", `COI ${formatCoi(coi.course)} on a scale from −5 to 5`);
@@ -185,9 +187,9 @@ function renderRmp(rmp: Loadable<RmpRating>, name: ParsedName): HTMLElement {
         h(
           "div",
           { className: "stats" },
-          stat("rating / 5", r.avgRating.toFixed(1)),
-          stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
-          stat("would take again", r.wouldTakeAgainPercent == null ? "n/a" : `${Math.round(r.wouldTakeAgainPercent)}%`),
+          stat("Rating", r.avgRating.toFixed(1), 5),
+          stat("Difficulty", r.avgDifficulty.toFixed(1), 5),
+          stat("Would Take Again", r.wouldTakeAgainPercent == null ? "n/a" : `${Math.round(r.wouldTakeAgainPercent)}%`),
         ),
         h("p", { className: "muted" }, document.createTextNode(`${r.numRatings} ratings · ${r.department} · `), link("View on RMP", r.url)),
       );
@@ -214,9 +216,9 @@ function ratingLine(row: LecturerRow): HTMLElement | null {
       return h(
         "div",
         { className: "stats" },
-        stat("rating / 5", r.avgRating.toFixed(1)),
-        stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
-        stat("ratings", r.numRatings.toLocaleString("en-US")),
+        stat("Rating", r.avgRating.toFixed(1), 5),
+        stat("Difficulty", r.avgDifficulty.toFixed(1), 5),
+        stat("Ratings", r.numRatings.toLocaleString("en-US")),
         link("RMP", r.url),
       );
     }
@@ -296,11 +298,13 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
     const { course: id, prereqs, prereqFor } = state.gpa.data;
     side.append(section("Prerequisites", renderCourses(prereqs, "None listed.", id)));
-    side.append(section("Prerequisite for", renderCourses(prereqFor, "No courses list it.", id)));
+    side.append(section("Prerequisite For", renderCourses(prereqFor, "No courses list it.", id)));
   }
   if (state.lecturers) {
     const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
-    main.append(section(term ? `Instructors · ${term}` : "Instructors", renderLecturers(state.lecturers), "full"));
+    // "Instructor" once the list turns out to hold one; plural while loading or for several.
+    const heading = state.lecturers.status === "ok" && state.lecturers.data.rows.length === 1 ? "Instructor" : "Instructors";
+    main.append(section(term ? `${heading} · ${term}` : heading, renderLecturers(state.lecturers), "full"));
   }
   if (state.instructor) {
     if (state.rmp) main.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));

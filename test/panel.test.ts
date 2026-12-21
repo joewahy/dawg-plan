@@ -68,8 +68,10 @@ describe("renderPanelBody", () => {
     const text = el.textContent ?? "";
     expect(text).toContain("Instructors · Winter 2027");
     expect(text).toContain("Charles Camacho · Lectures A, B");
-    const values = [...el.querySelectorAll(".lecturer .value")].map((v) => v.textContent);
+    const values = [...el.querySelectorAll(".lecturer .value")].map((v) => v.firstChild?.textContent);
     expect(values).toEqual(["4.1", "3.2", "115"]);
+    // Rating and difficulty carry a small "/ 5" beside the number; the count doesn't.
+    expect([...el.querySelectorAll(".lecturer .value")].map((v) => v.querySelector(".of")?.textContent ?? null)).toEqual(["/ 5", "/ 5", null]);
     expect(text).toContain("Jonah Ostroff · Lecture C");
     expect(text).toContain("No RateMyProfessor match");
     expect(text).toContain("Loading rating…");
@@ -82,6 +84,16 @@ describe("renderPanelBody", () => {
     const el = render({ instructor: null, rawInstructor: null, rmp: null, lecturers: { status: "ok", data: { term: null, rows, unstaffedSections: [] } } });
     expect(el.querySelectorAll(".lecturer").length).toBe(6);
     expect(el.textContent).toContain("+2 more instructors");
+  });
+
+  it("says Instructor for one lecturer and Instructors otherwise", () => {
+    const one = { name: "Chris Thachuk", display: "Chris Thachuk", sections: ["A"], rmp: null };
+    const heading = (rows: (typeof one)[]) =>
+      render({ instructor: null, rawInstructor: null, rmp: null, lecturers: { status: "ok", data: { term: "Winter 2027", rows, unstaffedSections: [] } } })
+        .querySelector("section.full h3")!.textContent;
+    expect(heading([one])).toBe("Instructor · Winter 2027");
+    expect(heading([one, { ...one, name: "B", display: "B" }])).toBe("Instructors · Winter 2027");
+    expect(heading([])).toBe("Instructors · Winter 2027");
   });
 
   it("shows loading states", () => {
@@ -140,7 +152,7 @@ describe("renderPanelBody", () => {
     });
     expect(el.textContent).toContain("Course Outcome Index");
     expect(el.textContent).toContain("\u22121.0");
-    expect(el.textContent).toContain("CSE avg");
+    expect(el.textContent).toContain("CSE Avg.");
     expect(el.textContent).toContain("Fewer students earned credit than predicted.");
     expect(el.querySelector<HTMLElement>(".coi-dot")?.style.left).toBe("40%");
     expect(el.querySelector<HTMLElement>(".coi-avg")?.style.left).toBe("49%");
@@ -206,7 +218,7 @@ describe("renderPanelBody", () => {
     const link = [...el.querySelectorAll("a")].find((a) => a.textContent === "CSE 311")!;
     expect(link.href).toBe("https://dawgpath.uw.edu/course?id=CSE%20311&campus=seattle");
     // Only the prerequisite lists sit in the right-hand column.
-    expect([...el.querySelectorAll(".side h3")].map((h) => h.textContent)).toEqual(["Prerequisites", "Prerequisite for"]);
+    expect([...el.querySelectorAll(".side h3")].map((h) => h.textContent)).toEqual(["Prerequisites", "Prerequisite For"]);
     expect(el.querySelector(".main")!.textContent).not.toContain("Prerequisite");
   });
 
