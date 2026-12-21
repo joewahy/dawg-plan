@@ -2,7 +2,7 @@
 
 The single working plan for this repo: stages, checklist, progress and next actions. Project facts (architecture, data sources, conventions) live in [AGENTS.md](AGENTS.md); this file tracks where the work stands.
 
-**How to use it:** start a session with "continue with PLAN.md". The agent reads this file, picks up the next actions, and updates it after finishing each piece of work (see "Keeping this file current" at the bottom). Keep exactly one PLAN.md, at the repo root.
+**How to use it:** start a session with "continue with PLAN.md". The agent reads this file and picks up the next actions. It only changes this file when told to (see "Keeping this file current" at the bottom). Keep exactly one PLAN.md, at the repo root.
 
 ## Goal
 
@@ -10,7 +10,7 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 ## Progress
 
-**14 of 24 checklist items done (58%).** Stages 1, 2 and 4 are essentially complete; the open work is verification on live pages, fixtures, and later-stage features.
+**16 of 25 checklist items done (64%).** Stages 1, 2 and 4 are essentially complete; the open work is verification on live pages, fixtures, and later-stage features.
 
 ## Stages and checklist
 
@@ -20,6 +20,7 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 - [x] Service worker owns all fetches, with TTL cache, in-flight dedupe and rate limiting
 - [x] RateMyProfessor client with the name normalizer and override map
 - [x] DawgPath client (GPA, COI) with one-click sign-in
+- [x] Working-plan workflow: PLAN.md read at session start, updated only when asked (global rule and `AGENTS.md`)
 
 ### Stage 2: MyPlan integration (done)
 
@@ -59,12 +60,12 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 ### Stage 8: Release
 
-- [ ] Merge the README update (`docs/readme`, pushed, no PR yet)
+- [x] Merge the README update (PR #11)
 - [ ] Decide on the Chrome Web Store and whether RMP fetching stays
 
 ## Next actions
 
-1. Open a PR for `docs/readme` (README rewrite) and merge it.
+1. Open a PR for `docs/plan-on-request` (PLAN.md updates only when asked) and merge it.
 2. On live MyPlan: compare a course card's prerequisites with DawgPath's map, and check the course card's alignment and hover card colors (Stage 3 and 4 checks).
 3. Save a live DawgPath details response with `prereq_graph`, trimmed, as a fixture.
 4. Get the saved MyPlan search results HTML from the user, then replace the heuristic.
@@ -72,11 +73,12 @@ A Chrome extension that shows UW students the average GPA, Course Outcome Index,
 
 ## Session log
 
-- 2026-12-20 to 2026-12-21: Merged PRs #7 to #10 (hover scroll-to-fit, reload guard, Keep open, course-page card, prerequisites, MyPlan styling, title-case labels). README rewritten on `docs/readme` (pushed, no PR). Created this plan.
+- 2026-12-20 to 2026-12-21: Merged PRs #7 to #10 (hover scroll-to-fit, reload guard, Keep open, course-page card, prerequisites, MyPlan styling, title-case labels). README rewritten and merged (#11). Created this plan (PR #12, merged).
+- 2026-12-21: Plan updates now happen only when asked, not automatically (global `~/.claude/CLAUDE.md`, `AGENTS.md`, this file). Pushed as `docs/plan-on-request`.
 
 ## Keeping this file current
 
-After finishing each piece of work, before reporting it done:
+Only when asked ("update PLAN.md"), never automatically:
 
 1. Tick the checklist items it completed, and add items for new work it uncovered.
 2. Recompute the progress line (done / total items, rounded percent).
