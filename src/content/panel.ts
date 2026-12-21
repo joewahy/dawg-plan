@@ -192,9 +192,12 @@ function ratingLine(row: LecturerRow): HTMLElement | null {
     case "ok": {
       const r = rmp.data;
       if (r.numRatings === 0) return status("No ratings yet · ", "muted", link("RMP", r.url));
-      return status(
-        `${r.avgRating.toFixed(1)}/5 · difficulty ${r.avgDifficulty.toFixed(1)} · ${r.numRatings} ratings · `,
-        "muted",
+      return h(
+        "div",
+        { className: "stats" },
+        stat("rating / 5", r.avgRating.toFixed(1)),
+        stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
+        stat("ratings", r.numRatings.toLocaleString("en-US")),
         link("RMP", r.url),
       );
     }
