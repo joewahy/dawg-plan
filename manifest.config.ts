@@ -19,5 +19,5 @@ export default defineManifest({
     },
   ],
   permissions: ["storage"],
-  host_permissions: ["https://www.ratemyprofessors.com/graphql"],
+  host_permissions: ["https://www.ratemyprofessors.com/graphql", "https://dawgpath.uw.edu/api/*"],
 });

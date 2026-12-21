@@ -8,7 +8,7 @@ When you select a class, Dawg Plan shows:
 - **RateMyProfessor rating** for the instructor
 - **Instructor bio and personal website**
 
-> Status: early build. RMP lookups and the panel work; MyPlan selectors and DawgPath GPA are still in progress. See [AGENTS.md](AGENTS.md) for the architecture proposal, data sources, and open questions.
+> Status: early build. GPA (DawgPath), RMP lookups, and the hover panel work; MyPlan row detection is still heuristic. See [AGENTS.md](AGENTS.md) for the architecture proposal, data sources, and open questions.
 
 ## Planned features
 

@@ -7,6 +7,8 @@ import { lookupRmp } from "./rmp";
 const cache = createCache(chrome.storage.local as unknown as StorageLike);
 const rmpLimit = createRateLimiter(750);
 const rateLimitedFetch: typeof fetch = (input, init) => rmpLimit(() => fetch(input, init));
+const dawgPathLimit = createRateLimiter(250);
+const dawgPathFetch: typeof fetch = (input, init) => dawgPathLimit(() => fetch(input, init));
 
 function ttlFor(result: SourceResult<unknown>): number {
   if (result.status === "ok") return 7 * DAY;
@@ -21,8 +23,10 @@ async function handle(msg: Request): Promise<SourceResult<unknown>> {
       if (!name) return { status: "no-match" };
       return cache.wrap(`rmp:v1:${name.key}`, () => lookupRmp(name, rateLimitedFetch), ttlFor);
     }
-    case "gpa":
-      return lookupGpa(msg.course);
+    case "gpa": {
+      const course = msg.course.replace(/\s+/g, " ").trim().toUpperCase();
+      return cache.wrap(`gpa:v1:${course}`, () => lookupGpa(course, dawgPathFetch), ttlFor);
+    }
     default:
       return { status: "error", message: "Unknown request" };
   }

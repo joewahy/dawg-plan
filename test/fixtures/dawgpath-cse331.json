@@ -1,0 +1,176 @@
+{
+  "course_campus": "seattle",
+  "course_credits": "4.0",
+  "course_id": "CSE 331",
+  "course_offered": null,
+  "course_title": "Software Design and Implementation",
+  "department_abbrev": "CSE",
+  "gpa_distro": [
+    {
+      "count": 54,
+      "gpa": "0"
+    },
+    {
+      "count": 0,
+      "gpa": "1"
+    },
+    {
+      "count": 0,
+      "gpa": "2"
+    },
+    {
+      "count": 0,
+      "gpa": "3"
+    },
+    {
+      "count": 0,
+      "gpa": "4"
+    },
+    {
+      "count": 0,
+      "gpa": "5"
+    },
+    {
+      "count": 0,
+      "gpa": "6"
+    },
+    {
+      "count": 6,
+      "gpa": "7"
+    },
+    {
+      "count": 4,
+      "gpa": "8"
+    },
+    {
+      "count": 2,
+      "gpa": "9"
+    },
+    {
+      "count": 5,
+      "gpa": "10"
+    },
+    {
+      "count": 2,
+      "gpa": "11"
+    },
+    {
+      "count": 6,
+      "gpa": "12"
+    },
+    {
+      "count": 5,
+      "gpa": "13"
+    },
+    {
+      "count": 3,
+      "gpa": "14"
+    },
+    {
+      "count": 9,
+      "gpa": "15"
+    },
+    {
+      "count": 2,
+      "gpa": "16"
+    },
+    {
+      "count": 10,
+      "gpa": "17"
+    },
+    {
+      "count": 2,
+      "gpa": "18"
+    },
+    {
+      "count": 1,
+      "gpa": "19"
+    },
+    {
+      "count": 29,
+      "gpa": "20"
+    },
+    {
+      "count": 18,
+      "gpa": "21"
+    },
+    {
+      "count": 15,
+      "gpa": "22"
+    },
+    {
+      "count": 30,
+      "gpa": "23"
+    },
+    {
+      "count": 22,
+      "gpa": "24"
+    },
+    {
+      "count": 39,
+      "gpa": "25"
+    },
+    {
+      "count": 25,
+      "gpa": "26"
+    },
+    {
+      "count": 44,
+      "gpa": "27"
+    },
+    {
+      "count": 75,
+      "gpa": "28"
+    },
+    {
+      "count": 52,
+      "gpa": "29"
+    },
+    {
+      "count": 137,
+      "gpa": "30"
+    },
+    {
+      "count": 111,
+      "gpa": "31"
+    },
+    {
+      "count": 124,
+      "gpa": "32"
+    },
+    {
+      "count": 174,
+      "gpa": "33"
+    },
+    {
+      "count": 211,
+      "gpa": "34"
+    },
+    {
+      "count": 308,
+      "gpa": "35"
+    },
+    {
+      "count": 328,
+      "gpa": "36"
+    },
+    {
+      "count": 358,
+      "gpa": "37"
+    },
+    {
+      "count": 417,
+      "gpa": "38"
+    },
+    {
+      "count": 424,
+      "gpa": "39"
+    },
+    {
+      "count": 370,
+      "gpa": "40"
+    }
+  ],
+  "is_bottleneck": true,
+  "is_gateway": false
+}

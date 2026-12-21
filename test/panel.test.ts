@@ -44,6 +44,22 @@ describe("renderPanelBody", () => {
     expect(a?.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
+  it("renders the course GPA and grade count", () => {
+    const el = render({
+      gpa: {
+        status: "ok",
+        data: { course: "CSE 143", title: null, averageGpa: 3.4224, gradeCount: 3422, instructorAverageGpa: null, url: "https://dawgpath.uw.edu/" },
+      },
+    });
+    expect(el.textContent).toContain("3.42");
+    expect(el.textContent).toContain("3,422");
+  });
+
+  it("links to DawgPath when signed out", () => {
+    const el = render({ gpa: { status: "unavailable", reason: "Sign in to DawgPath to see GPA." } });
+    expect([...el.querySelectorAll("a")].some((a) => a.textContent === "Open DawgPath")).toBe(true);
+  });
+
   it("offers an RMP search link on no-match", () => {
     const a = [...render({ rmp: { status: "no-match" } }).querySelectorAll("a")].find((x) => x.textContent === "Search RMP");
     expect(a?.href).toContain("search/professors/1530?q=Stuart%20Reges");

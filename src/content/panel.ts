@@ -40,6 +40,8 @@ function status(text: string, kind: "muted" | "error" = "muted", ...extra: Node[
   return h("p", { className: kind, text }, ...extra);
 }
 
+const DAWGPATH_URL = "https://dawgpath.uw.edu/";
+
 export function rmpSearchUrl(name: string): string {
   return `https://www.ratemyprofessors.com/search/professors/1530?q=${encodeURIComponent(name)}`;
 }
@@ -58,12 +60,13 @@ function renderGpa(gpa: Loadable<GpaInfo>): HTMLElement {
         { className: "stats" },
         stat("course avg GPA", gpa.data.averageGpa.toFixed(2)),
         gpa.data.instructorAverageGpa != null ? stat("this instructor", gpa.data.instructorAverageGpa.toFixed(2)) : null,
+        stat("grades", gpa.data.gradeCount.toLocaleString("en-US")),
         link("DawgPath", gpa.data.url),
       );
     case "no-match":
       return status("No GPA data for this course.");
     case "unavailable":
-      return status(gpa.reason);
+      return status(`${gpa.reason} `, "muted", link("Open DawgPath", DAWGPATH_URL));
     case "error":
       return status(`Couldn't load GPA: ${gpa.message}`, "error");
   }

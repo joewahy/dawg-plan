@@ -14,7 +14,7 @@ Goal: help students pick sections without opening three other tabs.
 
 ## Status
 
-Early build. Scaffolding, service worker, RMP client, name normalizer, and panel UI exist. MyPlan selectors and the DawgPath GPA source are blocked on fixtures from the user (see "Waiting on").
+Early build. Service worker, RMP client, DawgPath GPA client, name normalizer, and hover panel exist. MyPlan selectors are still heuristic, blocked on saved MyPlan HTML (see "Waiting on").
 
 ## Decisions (agreed 2026-12-09)
 
@@ -27,8 +27,8 @@ Early build. Scaffolding, service worker, RMP client, name normalizer, and panel
 
 ## Waiting on
 
-- Saved MyPlan course search HTML (with DawgPath links) and section list HTML, personal info stripped, for `test/fixtures/`.
-- DawgPath course page: the network request (URL + JSON) behind the GPA chart, or saved HTML if there is none.
+- Saved MyPlan course search HTML (with DawgPath links) and section list HTML, personal info stripped, for `test/fixtures/`. Section rows are where instructor names appear.
+- Whether the service worker's DawgPath request carries the UW session cookies in real Chrome (untested; if not, fetch from a DawgPath tab or content script instead).
 
 ## Target pages (verify before relying on them)
 
@@ -50,7 +50,7 @@ These pages require UW NetID login. Agents cannot log in on the user's behalf. C
 
 | Data | Candidate source | Notes |
 |---|---|---|
-| Average GPA | DawgPath (chosen) | Requires NetID session. Unsure whether it has a JSON endpoint or per-instructor data; waiting on a captured request. No host permission added until confirmed. |
+| Average GPA | DawgPath `GET https://dawgpath.uw.edu/api/v1/courses/details/<COURSE>` (e.g. `CSE%20331`) | Requires NetID session cookies. `gpa_distro` is a list of `{count, gpa}` where `gpa` is the grade times ten as a string (`"0"`..`"40"`); average is the count-weighted mean. Per-course only, no per-instructor data in this endpoint. Fixture: `test/fixtures/dawgpath-cse331.json` (trimmed). |
 | RateMyProfessor | RMP's unofficial GraphQL endpoint (`ratemyprofessors.com/graphql`) | No official public API. It is undocumented and may change or block requests. Called from the service worker only. User accepted the risk for personal use. |
 | Instructor bio / website | Link-out only for v1 | UW directory search + web search links. Curated or scraped bios are a later version. |
 
@@ -60,7 +60,7 @@ Overrides: keys in `data/instructor-overrides.json` under `"rmp"` are the folded
 
 ## Code layout
 
-- `src/background/`: service worker. `index.ts` routes messages, `cache.ts` (TTL cache over `chrome.storage.local`, in-flight dedupe, rate limiter), `rmp.ts` (GraphQL client, UW Seattle school id `1530`), `gpa.ts` (DawgPath, currently a stub).
+- `src/background/`: service worker. `index.ts` routes messages, `cache.ts` (TTL cache over `chrome.storage.local`, in-flight dedupe, rate limiter), `rmp.ts` (GraphQL client, UW Seattle school id `1530`), `gpa.ts` (DawgPath client; signed-out sessions show "Sign in to DawgPath").
 - `src/content/`: `index.ts` (delegated hover/click listeners), `myplan.ts` (course/instructor detection, heuristic until real selectors), `panel.ts` + `panel.css` (Shadow DOM popover anchored to the hovered row, built with `textContent` only), `position.ts` (placement: right of the hovered cell, flips left near the edge).
 - `src/shared/`: message types and the name normalizer/matcher.
 
@@ -82,6 +82,5 @@ Overrides: keys in `data/instructor-overrides.json` under `"rmp"` are the folded
 
 ## Open questions for the user
 
-- Does DawgPath provide per-instructor GPA, or only per course?
 - When to move to the Chrome Web Store, and whether RMP fetching stays then.
 
