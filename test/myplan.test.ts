@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+import { parseInstructorName } from "../src/shared/names";
+import html from "./fixtures/myplan-course-math124.html?raw";
 import { contextFor, findInstructorText, parseCourseCode } from "../src/content/myplan";
 
 describe("parseCourseCode", () => {
@@ -37,5 +39,49 @@ describe("contextFor", () => {
   it("ignores elements outside any course container", () => {
     document.body.innerHTML = `<div id="t">hello</div>`;
     expect(contextFor(document.getElementById("t"))).toBeNull();
+  });
+});
+
+describe("contextFor on a MyPlan course page (MATH 124 fixture)", () => {
+  const bodyHtml = html.slice(html.indexOf("<body>") + 6, html.lastIndexOf("</body>"));
+  const at = (section: string, selector = "td:nth-child(3)") =>
+    document.querySelector(`[id="section-code-2027-1-MATH-124-${section}"]`)!.closest("tbody")!.querySelector(selector);
+
+  beforeEach(() => {
+    document.body.innerHTML = bodyHtml;
+  });
+
+  it("reads the lecture's course, section and instructor", () => {
+    expect(contextFor(at("A"))).toMatchObject({
+      course: "MATH 124",
+      section: "A",
+      instructor: "Charles Anthony Camacho",
+      otherInstructors: [],
+      instructorFrom: null,
+    });
+  });
+
+  it("uses the lecture's instructor for its quiz sections", () => {
+    expect(contextFor(at("AB"))).toMatchObject({ section: "AB", instructor: "Charles Anthony Camacho", instructorFrom: "A" });
+    expect(contextFor(at("CA"))).toMatchObject({ section: "CA", instructor: "Jonah K Ostroff", instructorFrom: "C" });
+  });
+
+  it("handles a suspended quiz and a to-be-arranged lecture", () => {
+    expect(contextFor(at("AE"))).toMatchObject({ section: "AE", instructor: "Charles Anthony Camacho", instructorFrom: "A" });
+    expect(contextFor(at("D"))).toMatchObject({ section: "D", instructor: "Jonah K Ostroff", instructorFrom: null });
+  });
+
+  it("anchors on the whole section, including its details row", () => {
+    const tbody = document.getElementById("winter-a") as HTMLTableSectionElement;
+    const details = tbody.rows[1]!.querySelector("li")!;
+    expect(contextFor(details)?.row).toBe(tbody);
+  });
+
+  it("ignores the table header", () => {
+    expect(contextFor(document.querySelector(".cdpSectionsTable thead th"))).toBeNull();
+  });
+
+  it("parses the instructor name for RateMyProfessor lookups", () => {
+    expect(parseInstructorName(contextFor(at("C"))!.instructor!)?.key).toBe("jonah ostroff");
   });
 });

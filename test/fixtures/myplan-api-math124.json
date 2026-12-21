@@ -1,0 +1,529 @@
+{
+  "_comment": "Trimmed GET https://course-app-api.planning.sis.uw.edu/api/courses/MATH%20124/details, captured 2026-12-21. plannedCourseSummary (the student's own plan) and instructor regIds removed.",
+  "courseSummaryDetails": {
+    "code": "MATH   124",
+    "courseTitle": "Calculus with Analytic Geometry I",
+    "scheduledTerms": [
+      "Winter 2027"
+    ]
+  },
+  "courseOfferingInstitutionList": [
+    {
+      "code": 0,
+      "name": "Seattle",
+      "courseOfferingTermList": [
+        {
+          "term": "Winter 2027",
+          "activityOfferingItemList": [
+            {
+              "code": "A",
+              "activityOfferingType": "lecture",
+              "primary": true,
+              "primaryActivityOfferingCode": "A",
+              "instructor": "Charles Anthony Camacho",
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "MWF",
+                  "time": "12:30 PM - 1:20 PM",
+                  "building": "SMI",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/973202?share",
+                  "room": "120",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": [
+                {
+                  "name": "Charles Anthony Camacho"
+                }
+              ]
+            },
+            {
+              "code": "AA",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "A",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "8:30 AM - 9:50 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "8:30 AM - 9:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "AB",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "A",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "8:30 AM - 9:50 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "8:30 AM - 9:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "AC",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "A",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "8:30 AM - 9:50 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "8:30 AM - 9:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "AE",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "A",
+              "instructor": null,
+              "stateKey": "suspended",
+              "enrollStatus": "add code required",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "8:30 AM - 9:50 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "128",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "8:30 AM - 9:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "128",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "B",
+              "activityOfferingType": "lecture",
+              "primary": true,
+              "primaryActivityOfferingCode": "B",
+              "instructor": "Charles Anthony Camacho",
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "MWF",
+                  "time": "1:30 PM - 2:20 PM",
+                  "building": "SMI",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/973202?share",
+                  "room": "120",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": [
+                {
+                  "name": "Charles Anthony Camacho"
+                }
+              ]
+            },
+            {
+              "code": "BA",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "B",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "10:00 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "9:30 AM - 10:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "BB",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "B",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "10:00 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "9:30 AM - 10:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "BC",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "B",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "10:00 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "9:30 AM - 10:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "BD",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "B",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "10:00 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110A",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "9:30 AM - 10:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110A",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "BE",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "B",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "8:30 AM - 9:50 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "8:30 AM - 9:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "C",
+              "activityOfferingType": "lecture",
+              "primary": true,
+              "primaryActivityOfferingCode": "C",
+              "instructor": "Jonah K Ostroff",
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "MWF",
+                  "time": "2:30 PM - 3:20 PM",
+                  "building": "SMI",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/973202?share",
+                  "room": "120",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": [
+                {
+                  "name": "Jonah K Ostroff"
+                }
+              ]
+            },
+            {
+              "code": "CA",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "C",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "11:30 AM - 12:50 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "10:30 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "CB",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "C",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "11:30 AM - 12:50 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "10:30 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "CC",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "C",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "11:30 AM - 12:50 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "10:30 AM - 11:20 AM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "110B",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "D",
+              "activityOfferingType": "lecture",
+              "primary": true,
+              "primaryActivityOfferingCode": "D",
+              "instructor": "Jonah K Ostroff",
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": null,
+                  "time": null,
+                  "building": null,
+                  "buildingMapLink": null,
+                  "room": null,
+                  "campus": null
+                }
+              ],
+              "onlineLearningText": "Hybrid",
+              "allInstructors": [
+                {
+                  "name": "Jonah K Ostroff"
+                }
+              ]
+            },
+            {
+              "code": "DA",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "D",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "closed",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "1:00 PM - 2:20 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "11:30 AM - 12:20 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "139",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            },
+            {
+              "code": "DB",
+              "activityOfferingType": "quiz",
+              "primary": false,
+              "primaryActivityOfferingCode": "D",
+              "instructor": null,
+              "stateKey": "active",
+              "enrollStatus": "open",
+              "meetingDetailsList": [
+                {
+                  "days": "T",
+                  "time": "1:00 PM - 2:20 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                },
+                {
+                  "days": "Th",
+                  "time": "11:30 AM - 12:20 PM",
+                  "building": "CDH",
+                  "buildingMapLink": "https://map.uw.edu/?id=2099#!m/969838?share",
+                  "room": "135",
+                  "campus": "Seattle"
+                }
+              ],
+              "onlineLearningText": "In-person",
+              "allInstructors": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

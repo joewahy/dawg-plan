@@ -33,14 +33,24 @@ export interface GpaInfo {
   url: string;
 }
 
+/** Lecture instructors for a course's first offered term, from MyPlan. */
+export interface CourseSections {
+  term: string | null;
+  instructors: { name: string; sections: string[] }[];
+  /** Lecture sections with no instructor listed. */
+  unstaffedSections: string[];
+}
+
 export type Request =
   | { type: "rmp"; instructor: string }
   | { type: "gpa"; course: string }
+  | { type: "sections"; course: string }
   | { type: "dawgpath-signin"; course: string };
 
 export interface ResponseFor {
   rmp: SourceResult<RmpRating>;
   gpa: SourceResult<GpaInfo>;
+  sections: SourceResult<CourseSections>;
   "dawgpath-signin": SourceResult<GpaInfo>;
 }
 
