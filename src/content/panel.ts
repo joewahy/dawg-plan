@@ -187,7 +187,7 @@ function renderRmp(rmp: Loadable<RmpRating>, name: ParsedName): HTMLElement {
           { className: "stats" },
           stat("rating / 5", r.avgRating.toFixed(1)),
           stat("difficulty / 5", r.avgDifficulty.toFixed(1)),
-          stat("would take again", r.wouldTakeAgainPercent == null ? "–" : `${Math.round(r.wouldTakeAgainPercent)}%`),
+          stat("would take again", r.wouldTakeAgainPercent == null ? "n/a" : `${Math.round(r.wouldTakeAgainPercent)}%`),
         ),
         h("p", { className: "muted" }, document.createTextNode(`${r.numRatings} ratings · ${r.department} · `), link("View on RMP", r.url)),
       );

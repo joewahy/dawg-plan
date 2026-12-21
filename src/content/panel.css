@@ -1,5 +1,7 @@
 :host {
   all: initial;
+  /* Use MyPlan's own typeface; all: initial would otherwise drop it. */
+  font-family: inherit;
   display: block;
   position: absolute;
   top: 0;
@@ -16,8 +18,8 @@
   border: 1px solid #ddd6e8;
   border-left: 4px solid #4b2e83;
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgb(45 25 80 / 0.1);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 :host(.floating) .panel {
@@ -102,13 +104,12 @@ h2 {
   font-weight: 600;
 }
 
+/* Like MyPlan's own field labels: bold, sentence case. */
 h3 {
   margin: 10px 0 4px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #4b2e83;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f1a24;
 }
 
 p {
@@ -263,6 +264,12 @@ p {
   font-size: 12px;
 }
 
+/* MyPlan's link blue, sampled from its pages; no underline until hover, like MyPlan. */
 a {
-  color: #4b2e83;
+  color: #3068d8;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
 }
