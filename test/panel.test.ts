@@ -68,7 +68,8 @@ describe("renderPanelBody", () => {
     const text = el.textContent ?? "";
     expect(text).toContain("Instructors · Winter 2027");
     expect(text).toContain("Charles Camacho · Lectures A, B");
-    expect(text).toContain("4.1/5 · difficulty 3.2 · 115 ratings");
+    const values = [...el.querySelectorAll(".lecturer .value")].map((v) => v.textContent);
+    expect(values).toEqual(["4.1", "3.2", "115"]);
     expect(text).toContain("Jonah Ostroff · Lecture C");
     expect(text).toContain("No RateMyProfessor match");
     expect(text).toContain("Loading rating…");
@@ -185,6 +186,10 @@ describe("renderPanelBody", () => {
     const onClose = vi.fn();
     renderPanelBody(base, onClose).querySelector("button")!.click();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("leaves out the close button without onClose", () => {
+    expect(renderPanelBody(base, null).querySelector(".close")).toBeNull();
   });
 });
 

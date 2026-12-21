@@ -92,10 +92,16 @@ export function scrollContainerOf(el: Element): Element {
 }
 
 /** Card box in document coordinates: inside the opened space, inset from the row's sides. */
-export function cardBox(row: { left: number; top: number; width: number }, baseHeight: number, scroll: { x: number; y: number }, inset = 8) {
+export function cardBox(
+  row: { left: number; top: number; width: number },
+  baseHeight: number,
+  scroll: { x: number; y: number },
+  inset = 8,
+  above = 4,
+) {
   return {
     left: row.left + scroll.x + inset,
-    top: row.top + scroll.y + baseHeight + 4,
+    top: row.top + scroll.y + baseHeight + above,
     width: Math.max(0, row.width - 2 * inset),
   };
 }
