@@ -7,6 +7,12 @@ const SHOW_DELAY = 300;
 const HIDE_DELAY = 150;
 
 /**
+ * The academic year plan lays courses out as boxes in quarter columns, where a
+ * card cannot open inline without overlapping them.
+ */
+const onPlanPage = () => [...document.querySelectorAll("h1, h2, h3")].some((h) => /^\s*Academic Year \d{4}/.test(h.textContent ?? ""));
+
+/**
  * Opens one card under the row the pointer rests on. skip(row) lets Always
  * mode keep its own cards. "Keep open" pins the card inline under its row
  * until closed, and hover carries on with a new card. Returns a function that
@@ -31,7 +37,13 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
         currentRow = null;
         pointerMoved = false;
       },
-      { onSignIn: () => void card?.signIn(), onPin: pin },
+      {
+        onSignIn: () => void card?.signIn(),
+        // Read at each draw: MyPlan changes pages without reloading.
+        get onPin() {
+          return onPlanPage() ? undefined : pin;
+        },
+      },
       { scrollToFit: true, floating: true, look: "soft" },
     );
   let panel = newPanel();

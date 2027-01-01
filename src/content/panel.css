@@ -6,6 +6,12 @@
   position: absolute;
   top: 0;
   left: 0;
+  /* Inline cards sit in the page, so MyPlan's popups and header cover them. */
+  z-index: 1;
+}
+
+/* Hover cards go over everything, popups included. */
+:host(.floating) {
   z-index: 2147483000;
 }
 

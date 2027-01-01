@@ -54,4 +54,14 @@ describe("startHover", () => {
     stop();
     expect(panels()).toHaveLength(0);
   });
+
+  it("offers no Keep open on the academic year plan", () => {
+    document.body.innerHTML = `<h1>Academic Year 2026-2027</h1>${list}`;
+    const stop = startHover();
+    hoverRow("r1");
+    const shadow = panels()[0]!.shadowRoot!;
+    expect(shadow.querySelector(".close")).not.toBeNull();
+    expect(shadow.querySelector(".pin")).toBeNull();
+    stop();
+  });
 });
