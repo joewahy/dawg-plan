@@ -4,17 +4,20 @@ Shared project context for AI coding agents. Codex reads this file directly; Cla
 
 ## What this is
 
-A Chrome extension (Manifest V3) for University of Washington students. It runs on UW's class registration pages. When a student selects or hovers a class/section, the extension shows an inline panel with:
+A Chrome extension (Manifest V3) for University of Washington students. It runs on MyPlan only (`https://myplan.uw.edu/*`). On a course page it shows a card, always open under Course Overview. In search results it shows a course's card on hover, or under every course in Always mode. The card has:
 
-1. **Average GPA** for the course (and, where data allows, for the specific instructor teaching it).
-2. **RateMyProfessor rating** for the instructor (overall rating, difficulty, would-take-again %, number of ratings, link to the RMP page).
-3. **Instructor bio and personal website**, linking to their own site (or UW faculty profile as fallback) with a short bio.
+1. **Average GPA**, the grade distribution chart (course pages) and the **Course Outcome Index** (COI), from DawgPath.
+2. **Prerequisites** and **Prerequisite For**, from DawgPath's prerequisite map, each linking to its MyPlan course page.
+3. **Lecture instructors** from MyPlan's course API, each with their **RateMyProfessor** rating.
+4. **Notes**: the lectures' Time Schedule notes (e.g. "No Grads Period 1 (11/5/2026-11/22/2026)") from the same MyPlan API call.
 
-Goal: help students pick sections without opening three other tabs.
+Not built yet: instructor bios and personal websites (planned: link to their own site or the UW directory, later a short bio), and per-instructor GPA (DawgPath has none). Hovering a section row elsewhere only offers UW-site and directory search links.
+
+Goal: help students pick sections without opening other tabs.
 
 ## Status
 
-Early build. Service worker, RMP client, DawgPath GPA/COI client, name normalizer, and hover panel exist. MyPlan course pages (sections table) use real selectors; the search results list is still heuristic (see "Waiting on").
+Personal, unpacked use. Built: service worker (cache, rate limits), RMP, DawgPath and MyPlan course-API clients, automatic DawgPath sign-in, name normalizer, hover, Always and course-page cards, and a popup to switch the display mode. MyPlan course pages use real selectors; the search results list is still heuristic (see "Waiting on"). Live-page checks of recent work are tracked in [PLAN.md](PLAN.md).
 
 ## Working plan
 
@@ -39,18 +42,18 @@ Early build. Service worker, RMP client, DawgPath GPA/COI client, name normalize
 
 ## Target pages (verify before relying on them)
 
-- UW registration: `https://register.uw.edu/` (unsure of the exact current URL structure; inspect the live page before writing selectors)
+- UW registration: `https://register.uw.edu/` (later, not built; unsure of the exact current URL structure, inspect the live page before writing selectors)
 - MyPlan: `https://myplan.uw.edu/` (primary target)
-- UW Time Schedule: `https://www.washington.edu/students/timeschd/`
+- UW Time Schedule: `https://www.washington.edu/students/timeschd/` (later, not built; it needs a UW login, and the notes we show already come through MyPlan's API)
 
 These pages require UW NetID login. Agents cannot log in on the user's behalf. Content-script selectors must be developed from DOM the user supplies (saved HTML, screenshots, or devtools output) or from the user's own browser session.
 
-## Planned architecture
+## Architecture
 
-- **Manifest V3**, content script injected on the registration URL patterns only (narrow `matches`, no `<all_urls>`).
+- **Manifest V3**, content script injected on MyPlan only (`https://myplan.uw.edu/*`; narrow `matches`, no `<all_urls>`).
 - **Content script**: detects selected/hovered course rows (MutationObserver, since registration UIs are often SPA-like), extracts course code (e.g. `CSE 143`) and instructor name, requests data from the service worker, renders a panel.
 - **Service worker (background)**: owns all cross-origin fetches, caching (`chrome.storage.local` with TTL), and rate limiting. Content scripts should not fetch third-party origins directly.
-- **Optional popup/options page**: toggle data sources, clear cache.
+- **Popup**: switches the display mode (built). Toggling data sources and clearing the cache are not built.
 - TypeScript + Vite (`@crxjs/vite-plugin`). No framework unless the panel UI grows.
 
 ## Data sources (all need verification)
@@ -77,7 +80,7 @@ Overrides: keys in `data/instructor-overrides.json` under `"rmp"` are the folded
 
 - Match the style of surrounding code. Keep diffs small and focused.
 - Least-privilege permissions in `manifest.json`: list exact host permissions, add only what is used.
-- Never collect, store, or transmit NetID credentials or any student record data. The extension only reads course code and instructor name from the page.
+- Never collect, store, or transmit NetID credentials or any student record data. The extension only reads the course code and instructor name from the page, plus the public course data MyPlan's API returns for that course (lecture instructors, section codes, notes); never the student's plan.
 - Cache third-party responses; do not hammer RMP or grade sources on every hover.
 - Show loading, empty, and error states in the panel. A failed lookup must not break the registration page.
 - No telemetry.
