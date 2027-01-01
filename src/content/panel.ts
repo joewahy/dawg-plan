@@ -449,6 +449,8 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
 }
 
 const LEAVE_MS = 140;
+/** Narrowest card that fits its three columns side by side. */
+const MIN_WIDTH = 720;
 /** Default space above and below the card inside the opened row. */
 const SPACING = { above: 4, below: 8 };
 
@@ -525,7 +527,9 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
       const row = rowSpace.row;
       if (!row || !isOpen()) return null;
       if (!row.isConnected) return () => destroy();
-      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, options.inset ?? 8, spacing.above);
+      // Course-page cards stay within their column of the page.
+      const widen = options.look === "section" ? undefined : { minWidth: MIN_WIDTH, viewportWidth: document.documentElement.clientWidth };
+      const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, options.inset ?? 8, spacing.above, widen);
       const height = host.getBoundingClientRect().height;
       return () => {
         host.style.left = `${box.left}px`;

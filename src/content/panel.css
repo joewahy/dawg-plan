@@ -58,15 +58,17 @@
 
 .columns {
   display: flex;
+  /* Columns stack, rather than overlap, when the window is too narrow. */
+  flex-wrap: wrap;
   align-items: start;
   gap: 24px;
 }
 
 .main {
   flex: 1;
-  min-width: 0;
+  min-width: min(210px, 100%);
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   column-gap: 28px;
   align-items: start;
 }
@@ -78,7 +80,7 @@
 
 .col {
   flex: 1;
-  min-width: 0;
+  min-width: min(170px, 100%);
 }
 
 /* Course pages: more room between Average GPA and the instructors. */
@@ -104,7 +106,7 @@
 
 .lecturers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   column-gap: 28px;
 }
 

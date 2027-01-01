@@ -91,19 +91,29 @@ export function scrollContainerOf(el: Element): Element {
   return document.scrollingElement ?? document.documentElement;
 }
 
-/** Card box in document coordinates: inside the opened space, inset from the row's sides. */
+/**
+ * Card box in document coordinates: inside the opened space, inset from the row's
+ * sides. A row narrower than widen.minWidth (the DARS audit's tables) gets a
+ * wider card, shifted left if needed to stay inside the window.
+ */
 export function cardBox(
   row: { left: number; top: number; width: number },
   baseHeight: number,
   scroll: { x: number; y: number },
   inset = 8,
   above = 4,
+  widen?: { minWidth: number; viewportWidth: number },
 ) {
-  return {
-    left: row.left + scroll.x + inset,
-    top: row.top + scroll.y + baseHeight + above,
-    width: Math.max(0, row.width - 2 * inset),
-  };
+  let left = row.left + inset;
+  let width = Math.max(0, row.width - 2 * inset);
+  if (widen) {
+    const wide = Math.min(widen.minWidth, widen.viewportWidth - 2 * inset);
+    if (wide > width) {
+      width = wide;
+      left = Math.max(inset, Math.min(left, widen.viewportWidth - inset - width));
+    }
+  }
+  return { left: left + scroll.x, top: row.top + scroll.y + baseHeight + above, width };
 }
 
 const EDGE = 8;
