@@ -80,6 +80,21 @@ describe("cardBox", () => {
   it("leaves the requested gap above the card", () => {
     expect(cardBox({ left: 100, top: 200, width: 800 }, 40, { x: 0, y: 500 }, 8, 16).top).toBe(756);
   });
+
+  const widen = { minWidth: 720, viewportWidth: 1000 };
+
+  it("widens a card under a narrow row", () => {
+    expect(cardBox({ left: 140, top: 200, width: 350 }, 40, { x: 0, y: 0 }, 8, 4, widen)).toMatchObject({ left: 148, width: 720 });
+  });
+
+  it("keeps a widened card inside the window", () => {
+    expect(cardBox({ left: 500, top: 200, width: 350 }, 40, { x: 0, y: 0 }, 8, 4, widen)).toMatchObject({ left: 272, width: 720 });
+    expect(cardBox({ left: 140, top: 200, width: 350 }, 40, { x: 0, y: 0 }, 8, 4, { ...widen, viewportWidth: 500 })).toMatchObject({ left: 8, width: 484 });
+  });
+
+  it("leaves a wide row's card alone", () => {
+    expect(cardBox({ left: 100, top: 200, width: 900 }, 40, { x: 0, y: 0 }, 8, 4, widen)).toMatchObject({ left: 108, width: 884 });
+  });
 });
 
 describe("scrollToFit", () => {
