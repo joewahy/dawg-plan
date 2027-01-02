@@ -7,9 +7,13 @@ How we work on DawgPlan. Project context (architecture, data sources, open quest
 ```bash
 git clone https://github.com/joewahy/dawg-plan.git
 cd dawg-plan
+npm install
+npm run build
 ```
 
-Load the extension in Chrome: `chrome://extensions` > Developer mode > Load unpacked.
+Load the extension in Chrome: `chrome://extensions` > Developer mode > Load unpacked, and select `dist/`. The [README](README.md#install) lists the required tools.
+
+While working, `npm run dev` rebuilds on change. Before opening a pull request, run `npm test` and `npm run typecheck`.
 
 ## Workflow
 
