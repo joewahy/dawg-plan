@@ -1,4 +1,4 @@
-# Dawg Plan
+# DawgPlan
 
 A Chrome extension for University of Washington students that adds course and instructor info directly to [MyPlan](https://myplan.uw.edu/), so you can pick sections without opening other tabs.
 
@@ -25,7 +25,7 @@ A card with:
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the `dist/` folder.
 4. Sign in to MyPlan. If the card says "Sign in to DawgPath", click **Sign in**.
-5. To show info under every search result instead of on hover, click the Dawg Plan toolbar button and pick **Always**.
+5. To show info under every search result instead of on hover, click the DawgPlan toolbar button and pick **Always**.
 
 After you reload the extension, refresh any open MyPlan tabs.
 

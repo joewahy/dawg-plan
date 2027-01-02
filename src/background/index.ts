@@ -1,4 +1,4 @@
-import type { Request, SourceResult } from "../shared/messages";
+import { SIGNED_IN_KEY, type Request, type SourceResult } from "../shared/messages";
 import { parseInstructorName } from "../shared/names";
 import { createCache, createRateLimiter, DAY, type StorageLike } from "./cache";
 import { lookupGpa } from "./gpa";
@@ -23,6 +23,9 @@ function ttlFor(result: SourceResult<unknown>): number {
 function normalizeCourse(course: string): string {
   return course.replace(/\s+/g, " ").trim().toUpperCase();
 }
+
+/** Any course will do for asking DawgPath whether we're signed in. */
+const PROBE_COURSE = "CSE 142";
 
 /** After an automatic sign-in was abandoned, don't open another tab on every page for this long. */
 const AUTO_COOLDOWN_MS = 30 * 60 * 1000;
@@ -54,11 +57,20 @@ async function handle(msg: Request, sender: chrome.runtime.MessageSender): Promi
         r.status === "ok" ? DAY : 0,
       );
     }
+    case "dawgpath-status": {
+      // Not cached: the popup wants the session as it is now.
+      const result = await lookupGpa(PROBE_COURSE, dawgPathFetch);
+      if (result.status === "unavailable") return result;
+      return { status: "ok", data: null };
+    }
     case "dawgpath-signin": {
       const course = normalizeCourse(msg.course);
       const deps = { fetchFn: dawgPathFetch, tabs: chrome.tabs };
       if (msg.auto && (await inAutoCooldown())) return lookupGpa(course, dawgPathFetch);
-      const outcome = await ensureSignedIn(course, sender.tab, deps);
+      // The popup has no tab of its own: sign in next to the one it was opened over.
+      const opener = sender.tab ?? (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
+      const outcome = await ensureSignedIn(course, opener, deps);
+      if (!sender.tab && outcome === "ok") await chrome.storage.local.set({ [SIGNED_IN_KEY]: Date.now() });
       if (msg.auto && outcome !== "ok") {
         await startAutoCooldown();
         return lookupGpa(course, dawgPathFetch);

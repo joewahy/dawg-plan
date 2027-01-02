@@ -1,5 +1,6 @@
 import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, RmpRating, SectionNote, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
+import { ALL_SECTIONS, type Sections } from "../shared/settings";
 import css from "./panel.css?inline";
 import { cardBox, leftBarOf, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
@@ -31,6 +32,8 @@ export interface LecturerList {
 export const MAX_LECTURERS = 6;
 
 export interface PanelState {
+  /** The sections the student left on; all of them when missing. */
+  show?: Sections;
   course: string | null;
   section?: string | null;
   rawInstructor: string | null;
@@ -388,7 +391,7 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   let close: HTMLElement | null = null;
   if (onClose) {
     close = h("button", { className: "close", text: "×" });
-    close.setAttribute("aria-label", "Close Dawg Plan panel");
+    close.setAttribute("aria-label", "Close DawgPlan panel");
     close.addEventListener("click", onClose);
   }
   let pin: HTMLElement | null = null;
@@ -400,7 +403,7 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
 
   const course = state.course && state.section ? `${state.course} ${state.section}` : state.course;
   const title = [course, state.instructor?.display ?? state.rawInstructor].filter(Boolean).join(" · ");
-  const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "Dawg Plan" }), h("div", { className: "actions" }, pin, close)));
+  const root = h("div", { className: "panel" }, h("header", {}, h("h2", { text: title || "DawgPlan" }), h("div", { className: "actions" }, pin, close)));
   // Prerequisite lists go in a column of their own on the right.
   // Course cards (instructor lists) use columns: Average GPA and the instructors
   // stacked on the left, so the gap between them does not depend on whether a
@@ -409,30 +412,39 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
   const main = h("div", { className: columns ? "col" : "main" });
   const middle = columns ? h("div", { className: "col" }) : null;
   const side = h("div", { className: "side" });
-  if (state.instructorNote) main.append(status(state.instructorNote));
+  const show = state.show ?? ALL_SECTIONS;
+  if (state.instructorNote && show.instructors) main.append(status(state.instructorNote));
 
-  if (state.gpa) main.append(section("Average GPA", renderGpa(state.gpa, actions)));
-  if (options.distribution && state.gpa?.status === "ok" && state.gpa.data.distribution?.length) {
+  if (state.gpa && show.gpa) main.append(section("Average GPA", renderGpa(state.gpa, actions)));
+  // The prerequisites come with the GPA, so without that section its loading and sign-in states show here.
+  else if (state.gpa && show.prereqs && state.gpa.status !== "ok") main.append(section("Prerequisites", renderGpa(state.gpa, actions)));
+  if (show.gpa && options.distribution && state.gpa?.status === "ok" && state.gpa.data.distribution?.length) {
     (middle ?? main).append(section("Grade Distribution", renderDistribution(state.gpa.data.distribution, state.gpa.data.gradeCount), "full"));
   }
-  if (state.gpa?.status === "ok" && state.gpa.data.coi) {
+  if (show.gpa && state.gpa?.status === "ok" && state.gpa.data.coi) {
     (middle ?? main).append(section("Course Outcome Index", renderCoi(state.gpa.data.coi)));
   }
-  if (state.lecturers?.status === "ok" && state.lecturers.data.notes?.length) {
+  if (show.notes && state.lecturers?.status === "ok" && state.lecturers.data.notes?.length) {
     (middle ?? main).append(section("Notes", renderNotes(state.lecturers.data.notes, !!options.notesExpanded, options.onNotesToggle)));
+  } else if (show.notes && !show.instructors && state.lecturers) {
+    // With the instructors off, say why there are no notes (yet).
+    const body = state.lecturers.status === "ok" ? status("No notes for this course.") : renderLecturers(state.lecturers);
+    (middle ?? main).append(section("Notes", body));
   }
-  if (state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
+  if (show.prereqs && state.gpa?.status === "ok" && state.gpa.data.prereqs && state.gpa.data.prereqFor) {
     const { course: id, prereqs, prereqFor } = state.gpa.data;
     side.append(section("Prerequisites", renderCourses(prereqs, "None listed.", id)));
     side.append(section("Prerequisite For", renderCourses(prereqFor, "No courses list it.", id)));
   }
-  if (state.lecturers) {
+  if (state.lecturers && show.instructors) {
     const term = state.lecturers.status === "ok" ? state.lecturers.data.term : null;
     // "Instructor" once the list turns out to hold one; plural while loading or for several.
     const heading = state.lecturers.status === "ok" && state.lecturers.data.rows.length === 1 ? "Instructor" : "Instructors";
     main.append(section(term ? `${heading} · ${term}` : heading, renderLecturers(state.lecturers), "full"));
   }
-  if (state.instructor) {
+  if (!show.instructors) {
+    // Nothing about the instructor.
+  } else if (state.instructor) {
     if (state.rmp) main.append(section("RateMyProfessor", renderRmp(state.rmp, state.instructor)));
     main.append(
       section(
@@ -445,7 +457,7 @@ export function renderPanelBody(state: PanelState, onClose: (() => void) | null,
       status(state.section ? "No instructor listed for this section." : "Open the course and hover a section to see its instructor."),
     );
   }
-  root.append(h("div", { className: "columns" }, main, middle?.childElementCount ? middle : null, side.childElementCount ? side : null));
+  root.append(h("div", { className: "columns" }, main.childElementCount ? main : null, middle?.childElementCount ? middle : null, side.childElementCount ? side : null));
   return root;
 }
 
