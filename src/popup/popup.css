@@ -1,42 +1,116 @@
+/* MyPlan's look: purple header, condensed headings, gold rules, thin gray boxes. */
 body {
-  width: 280px;
+  width: 300px;
   margin: 0;
-  padding: 14px 16px 12px;
-  color: #1f1a24;
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #fff;
+  color: #212529;
+  font: 13px/1.45 "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+legend {
+  font-family: "Encode Sans Condensed", system-ui, sans-serif;
+  font-weight: 700;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #4b2e83;
+  color: #fff;
+}
+
+/* Set like the "UW MyPlan" wordmark: regular-weight Open Sans. */
 h1 {
-  margin: 0 0 10px;
-  font-size: 15px;
-  color: #4b2e83;
+  margin: 0;
+  font-weight: 400;
+  font-size: 26px;
+}
+
+.power {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.power input {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  appearance: none;
+  border: 1px solid rgb(255 255 255 / 0.6);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.power input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 120ms ease;
+}
+
+.power input:checked {
+  border-color: #ffdd6c;
+  background: #ffdd6c;
+}
+
+.power input:checked::before {
+  background: #4b2e83;
+  transform: translateX(16px);
+}
+
+.power input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 fieldset {
   margin: 0;
-  padding: 0;
+  padding: 12px 16px 0;
   border: 0;
+  min-width: 0;
+}
+
+fieldset:disabled {
+  opacity: 0.5;
 }
 
 legend {
-  margin-bottom: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #6b6475;
+  box-sizing: border-box;
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0 0 4px;
+  border-bottom: 2px solid #f0e4bf;
+  font-size: 16px;
 }
 
+/* Thin boxes, like MyPlan's. */
 .option {
+  clear: both;
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   padding: 8px 10px;
-  border: 1px solid #ddd6e8;
-  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
   cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+fieldset:disabled .option {
+  cursor: default;
 }
 
 .option:has(input:checked) {
@@ -45,7 +119,7 @@ legend {
 }
 
 .option input {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   accent-color: #4b2e83;
 }
 
@@ -54,14 +128,71 @@ legend {
   flex-direction: column;
 }
 
+.checks {
+  clear: both;
+  display: grid;
+  gap: 6px;
+}
+
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.checks input {
+  margin: 0;
+  accent-color: #4b2e83;
+}
+
+fieldset:disabled .checks label {
+  cursor: default;
+}
+
+.dawgpath {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 6px 16px;
+  border-bottom: 1px solid #dee2e6;
+  background: #f8f9fa;
+}
+
+/* Faint green or red, once DawgPath has answered. */
+.dawgpath[data-state="in"] {
+  border-color: #badbcc;
+  background: #e8f5ee;
+  color: #0f5132;
+}
+
+.dawgpath[data-state="out"] {
+  border-color: #f5c2c7;
+  background: #fcecee;
+  color: #842029;
+}
+
+.dawgpath button {
+  padding: 4px 12px;
+  border: 1px solid #4b2e83;
+  border-radius: 4px;
+  background: #4b2e83;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 small {
-  color: #6b6475;
+  color: #6c757d;
   font-size: 12px;
 }
 
 .note {
-  min-height: 1em;
-  margin: 6px 0 0;
-  color: #6b6475;
+  min-height: 1.45em;
+  margin: 0;
+  padding: 2px 16px 10px;
+  color: #6c757d;
   font-size: 12px;
 }

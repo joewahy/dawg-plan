@@ -3,7 +3,7 @@ import pkg from "./package.json" with { type: "json" };
 
 export default defineManifest({
   manifest_version: 3,
-  name: "Dawg Plan",
+  name: "DawgPlan",
   description:
     "Shows average GPA, RateMyProfessor ratings, and instructor links next to classes in UW MyPlan.",
   version: pkg.version,
@@ -19,7 +19,7 @@ export default defineManifest({
     },
   ],
   action: {
-    default_title: "Dawg Plan",
+    default_title: "DawgPlan",
     default_popup: "src/popup/index.html",
   },
   permissions: ["storage"],

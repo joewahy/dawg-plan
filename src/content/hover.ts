@@ -117,7 +117,7 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
         if (ctx && !skip(ctx.row) && !pinned.has(ctx.row)) show(ctx);
         else if (ctx) scheduleHide();
       } catch (err) {
-        console.warn("[Dawg Plan]", err);
+        console.warn("[DawgPlan]", err);
       }
     }, delay);
   }

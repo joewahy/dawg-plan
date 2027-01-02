@@ -1,5 +1,6 @@
 import { sendRequest } from "../shared/messages";
 import { parseInstructorName } from "../shared/names";
+import { ALL_SECTIONS, type Sections } from "../shared/settings";
 import type { CourseContext } from "./myplan";
 import { MAX_LECTURERS, type LecturerRow, type PanelState } from "./panel";
 
@@ -22,6 +23,13 @@ export function isCourseRow(ctx: CourseContext): boolean {
   return !!ctx.course && !ctx.instructor && ctx.section == null;
 }
 
+let shown: Sections = ALL_SECTIONS;
+
+/** The sections that cards loaded from now on show and look up. */
+export function showSections(sections: Sections) {
+  shown = sections;
+}
+
 /**
  * Builds the card state for a row and starts its lookups. The caller renders
  * card.state first; onUpdate gets every later state until cancel().
@@ -35,15 +43,20 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
     ctx.otherInstructors?.length ? `Also teaching: ${ctx.otherInstructors.join(", ")}` : null,
   ].filter(Boolean);
 
+  const show = shown;
+  const wantsGpa = show.gpa || show.prereqs;
+  const wantsLecturers = courseRow && (show.instructors || show.notes);
+
   let state: PanelState = {
+    show,
     course: ctx.course,
     section: ctx.section ?? null,
     rawInstructor: ctx.instructor,
     instructorNote: note.length ? `${note.join(". ")}.` : null,
     instructor,
-    gpa: ctx.course ? { status: "loading" } : null,
-    rmp: instructor ? { status: "loading" } : null,
-    lecturers: courseRow ? { status: "loading" } : null,
+    gpa: ctx.course && wantsGpa ? { status: "loading" } : null,
+    rmp: instructor && show.instructors ? { status: "loading" } : null,
+    lecturers: wantsLecturers ? { status: "loading" } : null,
   };
 
   const update = (patch: Partial<PanelState>) => {
@@ -69,7 +82,7 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
   };
 
   const loadGpa = () => {
-    if (!ctx.course) return;
+    if (!ctx.course || !wantsGpa) return;
     sendRequest({ type: "gpa", course: ctx.course }).then(
       (gpa) => {
         update({ gpa });
@@ -104,7 +117,7 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
           },
         });
         rows.slice(0, MAX_LECTURERS).forEach((row, i) => {
-          if (!row.rmp || cancelled) return;
+          if (!row.rmp || cancelled || !show.instructors) return;
           sendRequest({ type: "rmp", instructor: row.name }).then(
             (rmp) => setRating(i, rmp),
             (err) => setRating(i, { status: "error", message: errorMessage(err) }),
@@ -116,8 +129,8 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
   };
 
   loadGpa();
-  if (courseRow && ctx.course) loadLecturers(ctx.course);
-  if (instructor && ctx.instructor) {
+  if (wantsLecturers && ctx.course) loadLecturers(ctx.course);
+  if (instructor && ctx.instructor && show.instructors) {
     sendRequest({ type: "rmp", instructor: ctx.instructor }).then(
       (rmp) => update({ rmp }),
       (err) => update({ rmp: { status: "error", message: errorMessage(err) } }),
@@ -130,6 +143,7 @@ export function loadCard(ctx: CourseContext, onUpdate: (state: PanelState) => vo
     },
     signIn: () => signIn(false),
     refreshGpa() {
+      if (!wantsGpa) return;
       update({ gpa: { status: "loading" } });
       loadGpa();
     },

@@ -2,12 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Dawg Plan</title>
+    <title>DawgPlan</title>
+    <!-- MyPlan's own typefaces, from the same place it loads them. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Encode+Sans+Condensed:wght@700&family=Open+Sans:wght@400;600;700&display=swap" />
     <link rel="stylesheet" href="./popup.css" />
   </head>
   <body>
-    <h1>Dawg Plan</h1>
-    <fieldset>
+    <header>
+      <h1>DawgPlan</h1>
+      <label class="power">
+        <span id="power-label">On</span>
+        <input type="checkbox" role="switch" id="enabled" aria-label="DawgPlan on MyPlan" checked />
+      </label>
+    </header>
+    <div class="dawgpath">
+      <span>DawgPath: <strong id="dawgpath-state" role="status">Checking…</strong></span>
+      <button type="button" id="dawgpath-signin" hidden>Sign in</button>
+    </div>
+    <fieldset id="modes">
       <legend>Show course info</legend>
       <label class="option">
         <input type="radio" name="mode" value="hover" />
@@ -23,6 +35,15 @@
           <small>Every course in your search results shows its info. Cards load as you scroll.</small>
         </span>
       </label>
+    </fieldset>
+    <fieldset id="sections">
+      <legend>What's on the card</legend>
+      <div class="checks">
+        <label><input type="checkbox" name="section" value="gpa" checked /> GPA and grades</label>
+        <label><input type="checkbox" name="section" value="prereqs" checked /> Prerequisites</label>
+        <label><input type="checkbox" name="section" value="instructors" checked /> Instructors and ratings</label>
+        <label><input type="checkbox" name="section" value="notes" checked /> Notes</label>
+      </div>
     </fieldset>
     <p class="note" id="status" role="status"></p>
     <script type="module" src="./popup.ts"></script>

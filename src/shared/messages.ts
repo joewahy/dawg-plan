@@ -70,6 +70,8 @@ export type Request =
   | { type: "rmp"; instructor: string }
   | { type: "gpa"; course: string }
   | { type: "sections"; course: string }
+  /** For the popup: whether DawgPath answers this browser session. */
+  | { type: "dawgpath-status" }
   /** auto: started by the page without a click; backs off for a while if the student abandons it. */
   | { type: "dawgpath-signin"; course: string; auto?: boolean };
 
@@ -77,8 +79,12 @@ export interface ResponseFor {
   rmp: SourceResult<RmpRating>;
   gpa: SourceResult<GpaInfo>;
   sections: SourceResult<CourseSections>;
+  "dawgpath-status": SourceResult<null>;
   "dawgpath-signin": SourceResult<GpaInfo>;
 }
+
+/** chrome.storage.local key, rewritten after a sign-in from the popup so MyPlan tabs reload their cards. */
+export const SIGNED_IN_KEY = "signin:done-at";
 
 /**
  * False once the extension was reloaded or removed under this content script.

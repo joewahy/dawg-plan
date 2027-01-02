@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isCourseRow, loadCard, needsSignIn } from "../src/content/card";
-import type { PanelState } from "../src/content/panel";
+import { isCourseRow, loadCard, needsSignIn, showSections } from "../src/content/card";
+import { renderPanelBody, type PanelState } from "../src/content/panel";
+import { ALL_SECTIONS } from "../src/shared/settings";
 import type { Request } from "../src/shared/messages";
 import { flush, stubChrome } from "./chrome-stub";
 
@@ -95,5 +96,30 @@ describe("loadCard", () => {
     expect(isCourseRow({ course: "MATH 124", instructor: null, row })).toBe(true);
     expect(isCourseRow({ course: "MATH 124", section: "AA", instructor: null, row })).toBe(false);
     expect(isCourseRow({ course: null, instructor: "A B", row })).toBe(false);
+  });
+});
+
+describe("card sections", () => {
+  afterEach(() => showSections(ALL_SECTIONS));
+
+  const load = async (off: Partial<typeof ALL_SECTIONS>) => {
+    const { sendMessage } = stubChrome(respond);
+    showSections({ ...ALL_SECTIONS, ...off });
+    const card = loadCard({ course: "MATH 124", instructor: null, row }, () => {});
+    await flush();
+    await flush();
+    const headings = [...renderPanelBody(card.state, null).querySelectorAll("h3")].map((h) => h.textContent);
+    return { asked: new Set(sendMessage.mock.calls.map(([msg]) => msg.type)), headings };
+  };
+
+  it("skips lookups for parts that are switched off", async () => {
+    expect((await load({ gpa: false, prereqs: false })).asked).toEqual(new Set(["sections", "rmp"]));
+    expect((await load({ instructors: false, notes: false })).asked).toEqual(new Set(["gpa"]));
+    expect((await load({ instructors: false })).asked).toEqual(new Set(["gpa", "sections"]));
+  });
+
+  it("shows only the parts left on", async () => {
+    expect((await load({ gpa: false, prereqs: false, notes: false })).headings).toEqual(["Instructors · Winter 2027"]);
+    expect((await load({ instructors: false, notes: false, prereqs: false })).headings).toEqual(["Average GPA"]);
   });
 });

@@ -1,6 +1,6 @@
 # Contributing
 
-How we work on Dawg Plan. Project context (architecture, data sources, open questions) is in [AGENTS.md](AGENTS.md).
+How we work on DawgPlan. Project context (architecture, data sources, open questions) is in [AGENTS.md](AGENTS.md).
 
 ## Setup
 
