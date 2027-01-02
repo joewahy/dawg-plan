@@ -21,13 +21,42 @@ A card with:
 
 ## Install
 
-1. Clone this repo, then run `npm install` and `npm run build`.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select the `dist/` folder.
-4. Sign in to MyPlan. If the card says "Sign in to DawgPath", click **Sign in**.
-5. To show info under every search result instead of on hover, click the DawgPlan toolbar button and pick **Always**.
+You need [Git](https://git-scm.com/downloads), Google Chrome and [Node.js](https://nodejs.org/) (20.19 or newer on version 20, otherwise 22.12 or newer; check with `node -v`).
 
-After you reload the extension, refresh any open MyPlan tabs.
+1. In a terminal, download and build the extension:
+
+   ```bash
+   git clone https://github.com/joewahy/dawg-plan.git
+   cd dawg-plan
+   npm install
+   npm run build
+   ```
+
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and select the `dist` folder inside `dawg-plan`. Keep the folder where it is, since Chrome loads the extension from it.
+4. Open [MyPlan](https://myplan.uw.edu/) and sign in with your UW NetID. Refresh the tab if it was already open.
+5. Hover a course. The first time, DawgPlan may open a DawgPath sign-in tab, which closes itself once you're signed in. If you close it early, click **Sign in** on the card or in the popup.
+
+### Settings
+
+Click the DawgPlan toolbar button (pin it from Chrome's puzzle-piece menu) to:
+
+- turn DawgPlan **On** or **Off**
+- see whether DawgPath is signed in, and sign in
+- choose **On hover**, or **Always** to show a card under every search result
+- choose what's on the card: GPA and grades, prerequisites, instructors and ratings, notes
+
+### Update
+
+In the `dawg-plan` folder:
+
+```bash
+git pull
+npm install
+npm run build
+```
+
+Then click the reload icon on DawgPlan in `chrome://extensions` and refresh any open MyPlan tabs.
 
 ## Privacy
 
