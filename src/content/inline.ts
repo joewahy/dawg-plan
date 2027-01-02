@@ -28,6 +28,17 @@ interface Saved {
   base: number;
 }
 
+/** The element drawing the colored bar down a row's left side, if it has one (MyPlan's quarter page). */
+export function leftBarOf(row: Element): Element | null {
+  const left = row.getBoundingClientRect().left;
+  for (const el of [row, ...row.querySelectorAll("*")]) {
+    const { borderLeftWidth, borderLeftStyle } = getComputedStyle(el);
+    // Thinner borders are boxes and dividers; bars further right belong to badges or buttons.
+    if (parseFloat(borderLeftWidth) >= 3 && borderLeftStyle !== "none" && el.getBoundingClientRect().left - left <= 16) return el;
+  }
+  return null;
+}
+
 /** Opens and animates empty space under one row at a time. */
 export class RowSpace {
   row: Element | null = null;
