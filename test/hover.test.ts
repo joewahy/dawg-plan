@@ -78,4 +78,20 @@ describe("startHover", () => {
     expect(pin()).not.toBeNull();
     stop();
   });
+
+  it("opens a card on the hovered calendar class, without Keep open", () => {
+    document.body.innerHTML = `<main><h2>Registered Schedule</h2><table>
+      <thead><tr><th>MONDAY</th><th>FRIDAY</th></tr></thead>
+      <tbody><tr>
+        <td><div id="b331"><span>CSE 331 B</span></div></td>
+        <td><div id="b333"><i></i><span>CSE 333 A</span></div></td>
+      </tr></tbody></table></main>`;
+    const stop = startHover();
+    document.querySelector("#b333 span")!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+    vi.advanceTimersByTime(400);
+    const shadow = panels()[0]!.shadowRoot!;
+    expect(shadow.querySelector("h2")!.textContent).toBe("CSE 333");
+    expect(shadow.querySelector(".pin")).toBeNull();
+    stop();
+  });
 });

@@ -1,6 +1,6 @@
 import { extensionAlive } from "../shared/messages";
 import { loadCard, type Card } from "./card";
-import { contextFor, type CourseContext } from "./myplan";
+import { contextFor, inCalendar, type CourseContext } from "./myplan";
 import { createPanel, type Panel } from "./panel";
 
 const SHOW_DELAY = 300;
@@ -58,7 +58,8 @@ export function startHover(skip: (row: Element) => boolean = () => false): () =>
         onSignIn: () => void card?.signIn(),
         // Read at each draw: MyPlan changes pages without reloading.
         get onPin() {
-          return onPlanPage() || (currentRow && inRegisteredCourses(currentRow)) ? undefined : pin;
+          const noRoom = onPlanPage() || (currentRow && (inRegisteredCourses(currentRow) || inCalendar(currentRow)));
+          return noRoom ? undefined : pin;
         },
       },
       { scrollToFit: true, floating: true, look: "soft" },

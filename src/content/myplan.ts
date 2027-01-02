@@ -105,10 +105,43 @@ function textOf(el: Element): string {
   return parts.join(" ").replace(/\s+/g, " ");
 }
 
+// Schedule Builder's calendar view, found by its weekday headers (its markup is
+// unverified). The row is the class block itself, not a container of the whole
+// week, which would put the card below the calendar with the first class in it.
+const BLOCK_CODE = /\b[A-Z][A-Z&]{0,5}(?: [A-Z&]{1,5})? ?\d{3} [A-Z]{1,2}\b/g;
+const MAX_BLOCK_TEXT = 60;
+/** Taller than any class block, shorter than a day column. */
+const MAX_BLOCK_HEIGHT = 300;
+
+export function inCalendar(el: Element): boolean {
+  for (let p: Element | null = el; p && p !== p.ownerDocument.body; p = p.parentElement) {
+    // A section with its own title is more than the calendar.
+    if (p.querySelector("h1, h2, h3, h4, h5, h6, [role='heading']")) return false;
+    const text = p.textContent ?? "";
+    if (/monday/i.test(text) && /friday/i.test(text)) return true;
+  }
+  return false;
+}
+
+/** The outermost box around the target that holds exactly one class. */
+function calendarContext(target: Element): CourseContext | null {
+  let block: CourseContext | null = null;
+  for (let el: Element | null = target; el; el = el.parentElement) {
+    const text = textOf(el);
+    if (text.length > MAX_BLOCK_TEXT || el.getBoundingClientRect().height > MAX_BLOCK_HEIGHT) break;
+    const codes = text.match(BLOCK_CODE);
+    if (!codes) continue;
+    if (codes.length > 1) break;
+    block = { course: parseCourseCode(codes[0]), instructor: null, row: el };
+  }
+  return block;
+}
+
 export function contextFor(target: EventTarget | null): CourseContext | null {
   if (!(target instanceof Element)) return null;
   const section = sectionContext(target);
   if (section) return section;
+  if (inCalendar(target)) return calendarContext(target);
   for (let el = target.closest(CONTAINER); el; el = el.parentElement?.closest(CONTAINER) ?? null) {
     const text = textOf(el);
     if (text.length > MAX_TEXT) return null;

@@ -3,6 +3,7 @@ import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
 import { cardBox, leftBarOf, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
+import { inCalendar } from "./myplan";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
 
@@ -579,7 +580,8 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     rowSpace.open(row);
     // Inline cards are see-through, so they show their row's color; a floating
     // card covers other rows and takes this color instead.
-    host.style.setProperty("--dp-row-bg", rowBackground(row));
+    // A calendar block is tinted (more so under the pointer); its card stays white.
+    host.style.setProperty("--dp-row-bg", inCalendar(row) ? "#fff" : rowBackground(row));
   }
 
   // Scrolls so the whole card is in view, once for the size a loaded card
