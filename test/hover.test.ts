@@ -64,4 +64,18 @@ describe("startHover", () => {
     expect(shadow.querySelector(".pin")).toBeNull();
     stop();
   });
+
+  it("offers Keep open for Backup rows but not Registered Courses rows", () => {
+    const row = (id: string, course: string) => `<table><tbody><tr id="${id}"><td><a>${course}</a></td><td>Title</td></tr></tbody></table>`;
+    document.body.innerHTML = `<main><h1>Winter 2027</h1>
+      <div><h2>Backup</h2>${row("backup", "CSE 421")}</div>
+      <div><h2>Registered Courses</h2>${row("registered", "CSE 333")}</div></main>`;
+    const stop = startHover();
+    const pin = () => panels()[0]!.shadowRoot!.querySelector(".pin");
+    hoverRow("registered");
+    expect(pin()).toBeNull();
+    hoverRow("backup");
+    expect(pin()).not.toBeNull();
+    stop();
+  });
 });
