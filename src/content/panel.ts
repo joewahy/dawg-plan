@@ -1,7 +1,7 @@
 import type { CoiInfo, CourseRef, GpaInfo, GradeBucket, RmpRating, SectionNote, SourceResult } from "../shared/messages";
 import type { ParsedName } from "../shared/names";
 import css from "./panel.css?inline";
-import { cardBox, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
+import { cardBox, leftBarOf, reducedMotion, rowBackground, RowSpace, scrollContainerOf, scrollToFit, smoothScrollBy } from "./inline";
 import { scheduleLayout, track, untrack, type Placeable } from "./layout";
 
 export type Loadable<T> = { status: "loading" } | { status: "signing-in" } | SourceResult<T>;
@@ -519,6 +519,11 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
   let fitToWindow = !!options.scrollToFit;
   let state: PanelState | null = null;
   const spacing = options.spacing ?? SPACING;
+  // Carries the row's left bar down beside an inline card, so the two read as one.
+  const rail = document.createElement("div");
+  rail.className = "rail";
+  let barRow: Element | null = null;
+  let bar: Element | null = null;
 
   const isOpen = () => host.isConnected && !host.classList.contains("leaving");
 
@@ -531,7 +536,21 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
       const widen = options.look === "section" ? undefined : { minWidth: MIN_WIDTH, viewportWidth: document.documentElement.clientWidth };
       const box = cardBox(row.getBoundingClientRect(), rowSpace.baseHeight, { x: window.scrollX, y: window.scrollY }, options.inset ?? 8, spacing.above, widen);
       const height = host.getBoundingClientRect().height;
+      if (!floating && options.look !== "section" && row !== barRow) {
+        barRow = row;
+        bar = leftBarOf(row);
+      }
+      const from = !floating && bar ? { rect: bar.getBoundingClientRect(), style: getComputedStyle(bar) } : null;
       return () => {
+        if (from) {
+          const top = box.top - window.scrollY;
+          rail.style.left = `${from.rect.left + window.scrollX - box.left}px`;
+          rail.style.top = `${from.rect.bottom - top}px`;
+          rail.style.height = `${Math.max(0, top + height - from.rect.bottom)}px`;
+          rail.style.width = from.style.borderLeftWidth;
+          rail.style.background = from.style.borderLeftColor;
+          if (!rail.isConnected) shadow.append(rail);
+        } else rail.remove();
         host.style.left = `${box.left}px`;
         host.style.top = `${box.top}px`;
         host.style.width = `${box.width}px`;
@@ -581,6 +600,7 @@ export function createPanel(onHide: () => void = () => {}, actions: PanelActions
     if (!isOpen()) return;
     rowSpace.close(true);
     untrack(placeable);
+    rail.remove();
     host.classList.add("leaving");
     leaveTimer = setTimeout(() => host.remove(), reducedMotion() ? 0 : LEAVE_MS);
     scheduleLayout();

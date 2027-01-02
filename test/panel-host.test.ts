@@ -42,6 +42,24 @@ describe("createPanel", () => {
     panel.destroy();
   });
 
+  it("carries the row's left bar down an inline card only", () => {
+    document.body.innerHTML = `<ul><li id="r"><div style="border-left: 4px solid rgb(222, 226, 230)">CSE 421</div></li></ul>`;
+    const r = document.getElementById("r")!;
+    const panel = createPanel(undefined, undefined, { floating: true });
+    panel.render(state, r);
+    const shadow = document.querySelector("[data-dawg-plan-panel]")!.shadowRoot!;
+    expect(shadow.querySelector(".rail")).toBeNull();
+
+    panel.pin(() => {}, {});
+    const rail = shadow.querySelector<HTMLElement>(".rail")!;
+    expect(rail.style.width).toBe("4px");
+    expect(rail.style.background).toBe("rgb(222, 226, 230)");
+
+    panel.hide();
+    expect(shadow.querySelector(".rail")).toBeNull();
+    panel.destroy();
+  });
+
   it("marks the host with its look, none for the default outlined card", () => {
     const r = row();
     const outlined = createPanel();
